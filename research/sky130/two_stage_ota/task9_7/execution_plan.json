@@ -1,0 +1,70 @@
+{
+  "schema_version": "task9_7_phase_a_preregistered_execution_plan_v1",
+  "phase_a_status": "complete_on_review_only",
+  "phase_b_approved": false,
+  "simulation_allowed_now": false,
+  "benchmark_v2_hash": "8f622a92370e33ea6f608d7a31077096b8188b868dc070cebbf3ce67f9059708",
+  "benchmark_v3_adopted": false,
+  "task10_gate_open": false,
+  "parent_task9_6_commit": "c4fc822c08b8fddea06ce6add75848529f9e97b8",
+  "parent_task9_6_best_parameter_sha256": "e718434a0b50bd9c1a0542bf3a43b071a677d50fc9a4613682e466999005fa14",
+  "parent_task9_6_best_full_matrix_sha256": "6b489cff5c3c70779f8cbfe99ae961a06379193f39a65887f520abc5708d67a7",
+  "frozen_corner_count": 15,
+  "frozen_analysis_kinds": ["op", "ac", "transient"],
+  "process_corners": ["tt", "ss", "ff", "fs", "sf"],
+  "conditions": [
+    {"id": "nominal", "vdd_v": 1.8, "temperature_c": 27},
+    {"id": "low_v_high_t", "vdd_v": 1.62, "temperature_c": 125},
+    {"id": "high_v_low_t", "vdd_v": 1.98, "temperature_c": -40}
+  ],
+  "probe_device_types": ["sky130_fd_pr__nfet_01v8", "sky130_fd_pr__pfet_01v8"],
+  "calibration": {
+    "seed_for_run_order_only": 97011,
+    "geometry_w_l_um": [[2.0, 0.3], [20.0, 1.0]],
+    "oriented_gate_drain_v": [[0.0, 0.0], [0.0, 0.8], [0.25, 0.8], [0.45, 0.8], [0.6, 0.8], [0.75, 0.8], [0.9, 0.8], [1.2, 0.8], [0.9, 0.02], [1.2, 0.05], [0.9, 0.2], [0.9, -0.1]],
+    "process_count": 720
+  },
+  "holdout": {
+    "seed_for_run_order_only": 97012,
+    "geometry_w_l_um": [[7.0, 0.6]],
+    "oriented_gate_drain_v": [[0.0, 0.6], [0.35, 0.6], [0.55, 0.6], [0.8, 0.6], [1.0, 0.03], [1.0, -0.05]],
+    "process_count": 180,
+    "open_results_only_after_candidate_rule_code_tests_and_hash_frozen": true
+  },
+  "branch_probes": {
+    "seed_for_run_order_only": 97013,
+    "circuits_per_corner": 2,
+    "geometry_w_l_um": [7.0, 0.6],
+    "oriented_gate_drain_v": [0.9, 0.8],
+    "process_count": 30
+  },
+  "known_diagnostic_cases": {
+    "best_full_design_fresh_instrumented_op": {"corner_count": 15, "process_count": 15, "mandatory_if_phase_b_approved": true},
+    "old_baseline": "historical_diagnostic_only_not_holdout_no_reused_id_for_best",
+    "fresh_uninstrumented_full_performance_confirmation": {"corner_count": 15, "analyses_per_corner": 3, "process_count": 45, "conditional_on_need_to_reconfirm_performance": true}
+  },
+  "global_limits": {
+    "maximum_ngspice_processes": 1100,
+    "maximum_accumulated_simulator_seconds": 3600,
+    "maximum_wall_seconds_from_first_process": 21600,
+    "per_process_timeout_seconds": 30
+  },
+  "activity_process_allocations": {
+    "metering_coordinate_parser_preflight": 8,
+    "independent_device_calibration": 720,
+    "sealed_device_holdout": 180,
+    "independent_branch_kcl_probes": 30,
+    "best_full_design_fresh_15_corner_device_op": 15,
+    "optional_fresh_full_45_analysis_performance": 45,
+    "failed_process_and_retry_reserve": 72
+  },
+  "allocated_maximum_ngspice_processes": 1070,
+  "unallocated_global_process_slack_not_spendable_without_new_approval": 30,
+  "all_starts_failures_retries_and_validations_charged": true,
+  "auto_extend_budget": false,
+  "known_cases_excluded_from_calibration_and_holdout": true,
+  "freeze_candidate_before_opening_holdout": true,
+  "holdout_reuse_after_rule_failure": false,
+  "simulator_starts_in_phase_a": 0,
+  "formal_v3_adoption_requires_separate_approval": true
+}
