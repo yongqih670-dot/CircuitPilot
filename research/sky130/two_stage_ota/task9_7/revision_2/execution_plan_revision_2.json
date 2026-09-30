@@ -1,0 +1,87 @@
+{
+  "schema_version": "task9_7_phase_b_readiness_revision_2",
+  "revision_status": "ready_for_separate_user_approval_not_approved",
+  "phase_b_approved": false,
+  "simulation_allowed_now": false,
+  "parent_phase_a_commit": "a2abdb50e3d93d411d64ad2ae36b866246955ee5",
+  "parent_phase_a_plan_sha256": "671eab40f935e7711554d364403c74d46fc4bb147d09594b149a72eef761dcd9",
+  "benchmark_v2_hash": "8f622a92370e33ea6f608d7a31077096b8188b868dc070cebbf3ce67f9059708",
+  "benchmark_v3_adopted": false,
+  "task10_gate_open": false,
+  "process_corners": ["tt", "ss", "ff", "fs", "sf"],
+  "conditions": [
+    {"id": "nominal", "vdd_v": 1.8, "temperature_c": 27},
+    {"id": "low_v_high_t", "vdd_v": 1.62, "temperature_c": 125},
+    {"id": "high_v_low_t", "vdd_v": 1.98, "temperature_c": -40}
+  ],
+  "calibration": {
+    "chosen_option": "B_deterministic_bounded_calibration_only_bisection",
+    "run_order_seed_only": 97011,
+    "device_types": ["sky130_fd_pr__nfet_01v8", "sky130_fd_pr__pfet_01v8"],
+    "geometry_w_l_um": [[2.0, 0.3], [20.0, 1.0]],
+    "stratum_count": 60,
+    "oriented_drain_v_for_boundary": 0.8,
+    "initial_oriented_gate_interval_v": [0.0, 1.2],
+    "observed_function": "model_internal_vgs_minus_model_vth_volts_with_type_normalization_checked",
+    "target_abs_observed_function_v": 0.05,
+    "maximum_midpoint_steps": 5,
+    "monotonic_tolerance_v": 0.00001,
+    "fixed_controls_oriented_gate_drain_v": [[0.0, 0.0], [0.9, 0.02], [0.9, 0.2], [0.9, -0.1]],
+    "maximum_processes_per_stratum": 11,
+    "maximum_process_count": 660,
+    "coverage_failure_does_not_authorize_extra_sampling": true,
+    "known_ota_cases_and_holdout_not_used_for_sampling": true
+  },
+  "holdout": {
+    "run_order_seed_only": 97012,
+    "geometry_w_l_um": [[7.0, 0.6]],
+    "oriented_gate_drain_v": [[0.0, 0.6], [0.35, 0.6], [0.55, 0.6], [0.8, 0.6], [1.0, 0.03], [1.0, -0.05]],
+    "maximum_process_count": 180,
+    "open_only_after_rule_or_no_rule_status_and_code_hash_frozen": true,
+    "reused_as_holdout_after_threshold_revision": false,
+    "validates_ota_roles": false
+  },
+  "branch_probes": {
+    "run_order_seed_only": 97013,
+    "netlist_templates": ["branch_current_splitter.cir.in", "branch_diode_mirror.cir.in"],
+    "geometry_w_l_um": [7.0, 0.6],
+    "circuits_per_corner": 2,
+    "maximum_process_count": 30,
+    "static_connectivity_check_required_before_start": true
+  },
+  "known_diagnostic_cases": {
+    "fresh_best_design_device_op": {"corner_count": 15, "device_count": 7, "maximum_process_count": 15, "mandatory_if_approved": true, "sealed_until_rule_or_no_rule_freeze": true},
+    "old_baseline": "historical_diagnostic_only_not_holdout_not_a_substitute_for_best_design_id",
+    "optional_independent_full_performance_retest": {"corner_count": 15, "analyses_per_corner": 3, "maximum_process_count": 45, "required_for_new_performance_pass_claim": true}
+  },
+  "global_limits": {
+    "maximum_ngspice_processes": 1100,
+    "maximum_accumulated_simulator_seconds": 3600,
+    "maximum_wall_seconds_from_first_process": 21600,
+    "per_process_timeout_seconds": 30
+  },
+  "activity_process_allocations": {
+    "metering_coordinate_parser_preflight": 8,
+    "independent_device_calibration": 660,
+    "sealed_device_holdout": 180,
+    "independent_branch_kcl_probes": 30,
+    "best_full_design_fresh_15_corner_device_op": 15,
+    "optional_fresh_full_45_analysis_performance": 45,
+    "failed_process_and_retry_reserve": 72
+  },
+  "allocated_maximum_ngspice_processes": 1010,
+  "unallocated_global_process_slack_not_spendable_without_new_approval": 90,
+  "all_starts_failures_retries_and_validations_charged": true,
+  "retry_policy": {
+    "maximum_identical_retries_per_failed_start": 1,
+    "reasons": ["transient_infrastructure_failure", "process_timeout", "missing_output_file"],
+    "no_retry_for": ["measured_coverage_failure", "rejected_negative_control", "invalid_model_range", "rule_validation_failure"],
+    "identical_netlist_models_options_and_inputs_required": true,
+    "reserve_exhaustion_stops_further_retries": true
+  },
+  "auto_extend_budget": false,
+  "candidate_rule_freezes_before_holdout_and_known_best_unsealing": true,
+  "formal_v3_adoption_requires_separate_approval": true,
+  "task10_requires_independently_frozen_v3_real_full_and_hierarchical_witness_and_preregistered_neighborhood": true,
+  "simulator_starts_in_revision_2": 0
+}
