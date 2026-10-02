@@ -10,17 +10,19 @@ import importlib.metadata
 import json
 from pathlib import Path
 import sys
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT/"src"))
 from circuitpilot.task9_9_spec import SPEC_DIRECTORY, candidate_identity_hash, digest
 from circuitpilot.task9_9_calibration_protocol import Policy, ProtocolError
-from circuitpilot.task9_9_calibration_session import Item, Ledger, RealBackend, Session, check_authorization, host_identity
+from circuitpilot.task9_9_calibration_session import Item, Ledger, RealBackend, Session, check_authorization, host_identity, VERSION
 from circuitpilot.task9_9_calibration_entry import MeasurementAdapter, fixed_schedule, coverage, evaluation_closeout
 from circuitpilot.task9_9_calibration_fixtures import fixture_cases
+from circuitpilot.task9_9_calibration_resolution import ledger_results, fixture_pass
 
-DEST = SPEC_DIRECTORY/"freeze_candidate"
+DEST = SPEC_DIRECTORY/"freeze_candidate_successor"
 
 
 def read(path): return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -80,6 +82,9 @@ def main(argv=None):
     parser.add_argument("--includes", type=Path)
     parser.add_argument("--purpose", choices=("ota_calibration", "ota_holdout"), default="ota_calibration")
     parser.add_argument("--holdout-open-record", type=Path)
+    parser.add_argument("--retry-record", type=Path, help="one explicit, receipt-bound identical host-I/O retry")
+    parser.add_argument("--model-clearance-record", type=Path, help="raw-evidence-bound candidate-local review")
+    parser.add_argument("--review-record", type=Path, help="archive review only; never resumes a stopped process")
     args = parser.parse_args(argv)
     # No executable/backend/ledger/ sample preparation is touched before this gate.
     if args.execute:
@@ -98,7 +103,7 @@ def main(argv=None):
             or binding.get("environment_hash") != digest(environment)
             or binding.get("plan_semantic_hash") != digest(plan)
             or binding.get("plan_byte_hash") != sha256((DEST/"calibration_holdout_plan.json").read_bytes()).hexdigest()
-            or binding.get("runner_version") != "task9_9_calibration_session_v1"):
+            or binding.get("runner_version") != VERSION):
         raise ProtocolError("authorized binding differs from reviewed candidate/plan/environment")
     freeze = read(auth["final_freeze_record_path"])
     if (freeze.get("status") != "approved" or freeze.get("implementation_candidate_hash") != manifest["implementation_candidate_hash"]
@@ -115,9 +120,11 @@ def main(argv=None):
         calibration_report = read(opening["calibration_report_path"])
         validate_holdout_open(opening, binding=binding, calibration_report=calibration_report,
                               clearance_costs_verified=ledger.summary()["budget_verified"])
-        ledger.authorize_holdout(opening)  # authoritative receipt coverage, before plaintext access
+        ledger.authorize_holdout(opening, commit=False)  # authoritative gate BEFORE plaintext access
         if opening.get("plaintext_samples_sha256") != sha256(args.samples.read_bytes()).hexdigest():
+            ledger.halt("holdout_plaintext_identity_error")
             raise ProtocolError("opened holdout differs from custodian-approved plaintext commitment")
+        ledger.authorize_holdout(opening)  # commit approval only after the payload matches
     samples = read(args.samples)
     if len(samples) != (8 if args.purpose == "ota_calibration" else 4): raise ProtocolError("fixed sample count, no replacement")
     if len({s["parameters_hash"] for s in samples}) != len(samples): raise ProtocolError("duplicate samples")
@@ -130,30 +137,55 @@ def main(argv=None):
     approved_hashes = opening.get("approved_item_hashes", []) if args.purpose == "ota_holdout" else auth.get("approved_item_hashes", [])
     if {digest(asdict(i)) for i in items} - set(approved_hashes):
         raise ProtocolError("case/analysis schedule not preapproved")
-    if any(r["item"]["policy"]["purpose"] == args.purpose for r in ledger.rows()):
-        raise ProtocolError("existing cohort needs read-only reconciliation; no automatic rerun")
+    if sum(bool(p) for p in (args.retry_record, args.model_clearance_record, args.review_record)) > 1:
+        raise ProtocolError("one explicit review operation per invocation")
+    if args.review_record:
+        record = read(args.review_record)
+        row = next((r for r in ledger.rows() if r["run_id"] == record.get("run_id")), None)
+        if (not row or record.get("status") != "approved" or record.get("binding") != binding
+                or not record.get("approval_record_id") or record.get("evidence_hash") != digest(row.get("receipt", {}))):
+            raise ProtocolError("manual review must bind the archived attempt")
+        with ledger.transaction(): ledger._event("manual_review_no_resume", record)
+        print(json.dumps({"status": "review_recorded_no_resume", "accounting": ledger.summary()}))
+        return
+    existing = any(r["item"]["policy"]["purpose"] == args.purpose or
+                   (args.purpose == "ota_calibration" and r["item"]["cohort"] == "fixture_calibration") for r in ledger.rows())
+    if existing and not (args.retry_record or args.model_clearance_record):
+        raise ProtocolError("existing cohort requires a specific review/retry record; no automatic rerun")
     adapter = MeasurementAdapter(samples=samples, includes_by_process=read(args.includes), binding=binding)
     backend = RealBackend(Path(environment["executable_path"]), environment["executable_hash"], auth, binding)
     session = Session(ledger, backend, prepare=adapter.prepare, parse=adapter.parse,
                       verify_identity=lambda: bool(verify_candidate()))
     # Fixtures first; any unexpected label globally stops rather than opening OTA measurements.
-    output = session.run(items)
+    failure = None
+    try:
+        if args.retry_record:
+            record = read(args.retry_record)
+            parent = next((r for r in ledger.rows() if r["run_id"] == record.get("retry_of")), None)
+            if not parent: raise ProtocolError("retry parent missing")
+            retry_item = next((i for i in items if asdict(i) == parent["item"]), None)
+            if retry_item is None: raise ProtocolError("retry parent not in unchanged approved schedule")
+            session.execute(retry_item, retry_of=parent["run_id"], retry_approval=record)
+        if args.model_clearance_record: ledger.apply_model_clearance(read(args.model_clearance_record))
+        output = session.run(items, resume=existing)
+    except BaseException as exc:
+        failure = exc
+        output = {"results": ledger_results(ledger), "skips": ledger.links(), "accounting": ledger.summary()}
     ota_results = [r for r in output["results"] if r["item"]["policy"]["purpose"] == args.purpose]
     ota_items = [i for i in items if i.policy.purpose == args.purpose]
     ota_links = [r for r in output["skips"] if r["item"]["policy"]["purpose"] == args.purpose]
     report = coverage(ota_results, ota_items, ota_links)
     report["per_evaluation"] = evaluation_closeout(output["results"], items, output["skips"])
     fixture_results = [r for r in output["results"] if r["item"]["policy"]["purpose"] == "fixture_calibration"]
-    fixture_pass = len(fixture_results) == 18 and all(
-        r["measurement"]["event"] == next(c["expected_event"] for c in fixture_cases() if c["id"] == r["item"]["candidate_id"])
-        and r["action"]["session"] == "continue" for r in fixture_results)
-    if args.purpose == "ota_holdout": fixture_pass = calibration_report["fixture_checks_pass"]
-    report.update(binding=binding, fixture_checks_pass=fixture_pass,
+    fixtures_ok = fixture_pass(fixture_results)
+    if args.purpose == "ota_holdout": fixtures_ok = calibration_report["fixture_checks_pass"]
+    report.update(binding=binding, fixture_checks_pass=fixtures_ok,
         global_anomalies=[] if output["accounting"]["session_state"] == "active" else [output["accounting"]["session_state"]],
         accounting=output["accounting"], purpose=args.purpose)
-    path = ledger.path.parent/f"{args.purpose}_coverage.json"
+    path = ledger.path.parent/f"{args.purpose}_coverage_{len(ledger.rows())}_{uuid4().hex}.json"
     with path.open("x", encoding="utf-8") as handle: json.dump(report, handle, sort_keys=True, indent=2)
     print(json.dumps(report, indent=2))
+    if failure is not None: raise failure
 
 
 if __name__ == "__main__": main()

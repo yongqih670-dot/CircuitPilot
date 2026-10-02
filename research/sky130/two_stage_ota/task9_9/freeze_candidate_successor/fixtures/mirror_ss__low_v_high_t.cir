@@ -1,0 +1,29 @@
+* Task 9.7 revision 2: PFET diode-connected current mirror; render placeholders before execution
+.option scale=1u reltol=1e-3 abstol=1e-12 vntol=1e-6
+.param mc_mm_switch=0 mc_pr_switch=0
+.include "models/invariant.spice"
+.include "models/nfet.corner.spice"
+.include "models/pfet.corner.spice"
+.temp 125
+VDD vdd 0 DC 1.6200000000000001
+VSREF vdd sref DC 0
+VSOUT vdd sout DC 0
+XMREF dref gref sref vdd sky130_fd_pr__pfet_01v8 W=7 L=0.6
+XMOUT dout_int gout sout vdd sky130_fd_pr__pfet_01v8 W=7 L=0.6
+VDRREF dref mirror DC 0
+VGREF mirror gref DC 0
+VGOUT mirror gout DC 0
+VIR mirror iref_top DC 0
+IREF iref_top 0 DC 10u
+VDR_OUT dout_int dout DC 0
+VOUTD dout 0 DC 0.82000000000000006
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+op
+wrdata fixture_nodes.dat v(vdd) v(sref) v(sout) v(dref) v(gref) v(mirror) v(gout) v(dout_int) v(dout) i(VSREF) i(VSOUT) i(VDRREF) i(VGREF) i(VGOUT) i(VIR) i(VDR_OUT) i(VOUTD)
+wrdata fixture_devices.dat @m.xmref.msky130_fd_pr__pfet_01v8[id] @m.xmref.msky130_fd_pr__pfet_01v8[vgs] @m.xmref.msky130_fd_pr__pfet_01v8[vds] @m.xmref.msky130_fd_pr__pfet_01v8[vth] @m.xmref.msky130_fd_pr__pfet_01v8[vdsat] @m.xmref.msky130_fd_pr__pfet_01v8[gm] @m.xmref.msky130_fd_pr__pfet_01v8[gds] @m.xmout.msky130_fd_pr__pfet_01v8[id] @m.xmout.msky130_fd_pr__pfet_01v8[vgs] @m.xmout.msky130_fd_pr__pfet_01v8[vds] @m.xmout.msky130_fd_pr__pfet_01v8[vth] @m.xmout.msky130_fd_pr__pfet_01v8[vdsat] @m.xmout.msky130_fd_pr__pfet_01v8[gm] @m.xmout.msky130_fd_pr__pfet_01v8[gds]
+quit
+.endc
+.end

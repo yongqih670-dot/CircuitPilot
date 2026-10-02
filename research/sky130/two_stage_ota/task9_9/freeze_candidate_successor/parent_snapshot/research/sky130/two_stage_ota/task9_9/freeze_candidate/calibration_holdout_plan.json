@@ -1,0 +1,410 @@
+{
+  "budget": {
+    "ac": 181,
+    "automatic_retries": 0,
+    "cohorts": {
+      "fixture_calibration": {
+        "ac": 0,
+        "main_processes": 18,
+        "op": 19,
+        "retry_analyses": [
+          "op"
+        ],
+        "retry_processes": 1,
+        "simulator_seconds": 180,
+        "transient": 0,
+        "wall_seconds": 900
+      },
+      "ota_calibration": {
+        "ac": 121,
+        "main_processes": 360,
+        "op": 241,
+        "retry_analyses": [
+          "ac"
+        ],
+        "retry_processes": 1,
+        "simulator_seconds": 2400,
+        "transient": 120,
+        "wall_seconds": 5400
+      },
+      "ota_holdout": {
+        "ac": 60,
+        "main_processes": 180,
+        "op": 120,
+        "retry_analyses": [
+          "transient"
+        ],
+        "retry_processes": 1,
+        "simulator_seconds": 1020,
+        "transient": 61,
+        "wall_seconds": 3600
+      }
+    },
+    "main_processes": 558,
+    "op": 380,
+    "retry_processes": 3,
+    "simulator_seconds": 3600,
+    "timeout_seconds": 30,
+    "transient": 181,
+    "wall_seconds": 10800
+  },
+  "budget_accounting": {
+    "cleanup_time_included": true,
+    "cohort_wall_starts": "first_durable_reservation_for_that_cohort_including_manual_wait",
+    "failed_and_retry_attempts_charged": true,
+    "maximum_identical_retries_per_case": 1,
+    "process_slots_unstarted": "retained_actual_cost_zero_only_if_confirmed",
+    "reserve_transfer_allowed": false,
+    "retry_requires": "specific_user_approval_for_confirmed_temporary_host_IO_only",
+    "unknown_runtime_blocks_execution": true,
+    "unknown_runtime_is": null,
+    "wall_starts": "first_session_creation_persisted_in_ledger_not_reset_on_resume"
+  },
+  "coverage": {
+    "fixtures": "all_18_expected_checks_and_KCL_coordinate_temperature_identity_checks",
+    "insufficient": "report_insufficient_stop_no_redraw_no_forced_samples_no_holdout_open_after_calibration_failure",
+    "ota_each_partition": {
+      "all_planned_steps_terminal_or_linked_not_run": true,
+      "any_unresolved_global_error_blocks": true,
+      "minimum_complete_model_valid_full_evaluations": 1,
+      "no_required_feasible_fraction_or_positive_negative_ratio": true,
+      "valid_corner_analysis_cells_required": 45
+    }
+  },
+  "generation_authorized": false,
+  "github_push_authorized": false,
+  "historical_B1_outcome_unchanged": true,
+  "holdout": {
+    "key_custodian": "user_or_independent_custodian_not_calibration_runner",
+    "open_conditions": [
+      "separate_holdout_execution_approval",
+      "fixture_checks_pass",
+      "ota_calibration_coverage_sufficient",
+      "unchanged_final_freeze_and_rules",
+      "no_unresolved_costs_or_global_anomaly"
+    ],
+    "rule_or_code_change_after_exposure": "invalidate_holdout_for_changed_identity_new_plan_and_approval_required",
+    "seal": "encrypted_payload_sha256_commitment_before_any_calibration_measurement",
+    "unapproved_exposure": "invalidate_independence_no_reseal_as_same_holdout"
+  },
+  "later_gates": [
+    "independent_discovery_separately_approved",
+    "fresh_full_witness",
+    "positive_hierarchical",
+    "six_neighborhood_paired_full_hierarchical",
+    "naturally_available_boundary_paired_checks",
+    "task10_separate_approval"
+  ],
+  "main_only_totals": {
+    "ac": 180,
+    "op": 378,
+    "processes": 558,
+    "transient": 180
+  },
+  "maximum_processes_including_nontransferable_reserves": 561,
+  "new_simulation_authorized": false,
+  "old_7140_process_proposal_authorized": false,
+  "sampling": {
+    "analysis_order": [
+      "op",
+      "ac",
+      "transient"
+    ],
+    "corner_order": [
+      "tt__nominal",
+      "tt__low_v_high_t",
+      "tt__high_v_low_t",
+      "ss__nominal",
+      "ss__low_v_high_t",
+      "ss__high_v_low_t",
+      "ff__nominal",
+      "ff__low_v_high_t",
+      "ff__high_v_low_t",
+      "fs__nominal",
+      "fs__low_v_high_t",
+      "fs__high_v_low_t",
+      "sf__nominal",
+      "sf__low_v_high_t",
+      "sf__high_v_low_t"
+    ],
+    "dimensions": [
+      [
+        "input_pair_width_m",
+        8.4e-07,
+        3e-05,
+        true
+      ],
+      [
+        "input_pair_length_m",
+        1.5e-07,
+        1e-06,
+        false
+      ],
+      [
+        "first_stage_load_width_m",
+        8.4e-07,
+        4e-05,
+        true
+      ],
+      [
+        "first_stage_load_length_m",
+        1.5e-07,
+        1.2e-06,
+        false
+      ],
+      [
+        "tail_width_m",
+        4.2e-07,
+        3e-05,
+        true
+      ],
+      [
+        "tail_length_m",
+        1.5e-07,
+        1.2e-06,
+        false
+      ],
+      [
+        "second_stage_width_m",
+        8.4e-07,
+        6e-05,
+        true
+      ],
+      [
+        "second_stage_length_m",
+        1.5e-07,
+        1.2e-06,
+        false
+      ],
+      [
+        "second_load_width_m",
+        8.4e-07,
+        6e-05,
+        true
+      ],
+      [
+        "second_load_length_m",
+        1.5e-07,
+        1.2e-06,
+        false
+      ],
+      [
+        "second_load_bias_v",
+        0.25,
+        1.2,
+        false
+      ],
+      [
+        "compensation_capacitance_f",
+        5e-14,
+        5e-12,
+        true
+      ]
+    ],
+    "duplicate_or_derived": "quarantine_entire_generated_batch_stop_no_redraw",
+    "forbidden_registry": "all_recoverable_historical_development_OTA_parameters_plus_cross_partition_generated_samples",
+    "generation_after_final_freeze_only": true,
+    "generation_order": [
+      "fresh_calibration",
+      "sealed_holdout"
+    ],
+    "incomplete_registry": "stop_before_generation",
+    "map": "task7_protocol.decode_unit_candidate",
+    "near_duplicate_unit_linf_radius": 0.02,
+    "result_driven_redraw": false
+  },
+  "schema_version": "task9_9_calibration_holdout_plan_v1",
+  "stages": [
+    {
+      "analyses": [
+        "op"
+      ],
+      "cases": [
+        {
+          "corner_id": "tt__nominal",
+          "expected_event": "valid_pass",
+          "id": "single_nfet_tt__nominal_normal",
+          "kind": "single",
+          "polarity": "nfet",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "tt__nominal",
+          "expected_event": "model_invalid",
+          "id": "single_nfet_tt__nominal_reverse",
+          "kind": "single",
+          "polarity": "nfet",
+          "reverse": true,
+          "target_type": "negative_control"
+        },
+        {
+          "corner_id": "ss__low_v_high_t",
+          "expected_event": "valid_pass",
+          "id": "single_nfet_ss__low_v_high_t_normal",
+          "kind": "single",
+          "polarity": "nfet",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "ss__low_v_high_t",
+          "expected_event": "model_invalid",
+          "id": "single_nfet_ss__low_v_high_t_reverse",
+          "kind": "single",
+          "polarity": "nfet",
+          "reverse": true,
+          "target_type": "negative_control"
+        },
+        {
+          "corner_id": "ff__high_v_low_t",
+          "expected_event": "valid_pass",
+          "id": "single_nfet_ff__high_v_low_t_normal",
+          "kind": "single",
+          "polarity": "nfet",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "ff__high_v_low_t",
+          "expected_event": "model_invalid",
+          "id": "single_nfet_ff__high_v_low_t_reverse",
+          "kind": "single",
+          "polarity": "nfet",
+          "reverse": true,
+          "target_type": "negative_control"
+        },
+        {
+          "corner_id": "tt__nominal",
+          "expected_event": "valid_pass",
+          "id": "single_pfet_tt__nominal_normal",
+          "kind": "single",
+          "polarity": "pfet",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "tt__nominal",
+          "expected_event": "model_invalid",
+          "id": "single_pfet_tt__nominal_reverse",
+          "kind": "single",
+          "polarity": "pfet",
+          "reverse": true,
+          "target_type": "negative_control"
+        },
+        {
+          "corner_id": "ss__low_v_high_t",
+          "expected_event": "valid_pass",
+          "id": "single_pfet_ss__low_v_high_t_normal",
+          "kind": "single",
+          "polarity": "pfet",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "ss__low_v_high_t",
+          "expected_event": "model_invalid",
+          "id": "single_pfet_ss__low_v_high_t_reverse",
+          "kind": "single",
+          "polarity": "pfet",
+          "reverse": true,
+          "target_type": "negative_control"
+        },
+        {
+          "corner_id": "ff__high_v_low_t",
+          "expected_event": "valid_pass",
+          "id": "single_pfet_ff__high_v_low_t_normal",
+          "kind": "single",
+          "polarity": "pfet",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "ff__high_v_low_t",
+          "expected_event": "model_invalid",
+          "id": "single_pfet_ff__high_v_low_t_reverse",
+          "kind": "single",
+          "polarity": "pfet",
+          "reverse": true,
+          "target_type": "negative_control"
+        },
+        {
+          "corner_id": "tt__nominal",
+          "expected_event": "valid_pass",
+          "id": "splitter_tt__nominal",
+          "kind": "splitter",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "ss__low_v_high_t",
+          "expected_event": "valid_pass",
+          "id": "splitter_ss__low_v_high_t",
+          "kind": "splitter",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "ff__high_v_low_t",
+          "expected_event": "valid_pass",
+          "id": "splitter_ff__high_v_low_t",
+          "kind": "splitter",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "tt__nominal",
+          "expected_event": "valid_pass",
+          "id": "mirror_tt__nominal",
+          "kind": "mirror",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "ss__low_v_high_t",
+          "expected_event": "valid_pass",
+          "id": "mirror_ss__low_v_high_t",
+          "kind": "mirror",
+          "reverse": false,
+          "target_type": "measurement_control"
+        },
+        {
+          "corner_id": "ff__high_v_low_t",
+          "expected_event": "valid_pass",
+          "id": "mirror_ff__high_v_low_t",
+          "kind": "mirror",
+          "reverse": false,
+          "target_type": "measurement_control"
+        }
+      ],
+      "count": 18,
+      "evaluation_mode": "full",
+      "purpose": "fixture_calibration"
+    },
+    {
+      "base2_exponent": 3,
+      "count": 8,
+      "evaluation_mode": "full",
+      "generator": "scipy.stats.qmc.Sobol",
+      "partition": "fresh_calibration",
+      "purpose": "ota_calibration",
+      "scramble": true,
+      "seed": 9909001,
+      "target_type": "ordinary_calibration"
+    },
+    {
+      "base2_exponent": 2,
+      "count": 4,
+      "evaluation_mode": "full",
+      "generator": "scipy.stats.qmc.Sobol",
+      "partition": "sealed_holdout",
+      "purpose": "ota_holdout",
+      "scramble": true,
+      "seed": 9909002,
+      "target_type": "ordinary_calibration"
+    }
+  ],
+  "status": "proposal_only",
+  "task10_authorized": false,
+  "v3_adopted": false
+}

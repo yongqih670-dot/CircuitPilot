@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
 import base64
+import errno
 import os
 from pathlib import Path
 import sqlite3
@@ -25,7 +26,7 @@ from circuitpilot.task9_9_calibration_protocol import LOCAL_GATES, Policy, Proto
 from circuitpilot.task9_9_development_runner import cleanup_started_process, exception_record
 from circuitpilot.task9_9_spec import digest
 
-VERSION = "task9_9_calibration_session_v1"
+VERSION = "task9_9_calibration_session_v2"
 
 
 def host_identity():
@@ -114,7 +115,8 @@ class Ledger:
                 self.db.execute("CREATE TABLE links (id INTEGER PRIMARY KEY, payload TEXT)")
                 self.db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, payload TEXT, hash TEXT)")
                 meta = {"version": VERSION, "binding": binding, "auth_hash": digest(auth), "budget": budget,
-                        "source_kind": source_kind, "started_wall": wall_clock(), "state": "active"}
+                        "source_kind": source_kind, "started_wall": wall_clock(), "state": "active",
+                        "cohort_lifecycles": {}, "global_lifecycle": {"status": "active", "ended_wall": None}}
                 self.db.execute("INSERT INTO meta VALUES(1,?)", (json.dumps(meta),))
                 self._event("created", meta)
         self.audit()
@@ -149,11 +151,75 @@ class Ledger:
 
     def _state(self, state, reason):
         meta = self._meta(); meta["state"] = state; meta["reason"] = reason
+        meta["global_lifecycle"] = {"status": "terminated" if state == "halt" else "active",
+                                    "ended_wall": self.wall_clock() if state == "halt" else None}
         self.db.execute("UPDATE meta SET payload=? WHERE id=1", (json.dumps(meta),))
-        self._event("state", {"state": state, "reason": reason})
+        self._event("state", {"state": state, "reason": reason, "global_lifecycle": meta["global_lifecycle"]})
+        if state == "halt":
+            for cohort, life in meta["cohort_lifecycles"].items():
+                if life["status"] == "active": self._cohort(cohort, "terminated", reason)
 
     def halt(self, reason, state="halt"):
-        with self.transaction(): self._state(state, reason)
+        with self.transaction():
+            # An accounting/time halt cannot be softened into a review by a later error.
+            if self._meta()["state"] == "halt" and state == "await_review": return
+            self._state(state, reason)
+
+    def records(self, kind):
+        return [e["payload"] for payload, in self.db.execute("SELECT payload FROM events ORDER BY id")
+                if (e := json.loads(payload))["kind"] == kind]
+
+    def _cohort(self, cohort, status, reason=None):
+        meta = self._meta(); old = meta["cohort_lifecycles"].get(cohort)
+        life = {"status": status, "started_wall": old["started_wall"] if old else self.wall_clock(),
+                "ended_wall": self.wall_clock() if status in {"completed", "terminated"} else None,
+                "reason": reason}
+        meta["cohort_lifecycles"][cohort] = life
+        self.db.execute("UPDATE meta SET payload=? WHERE id=1", (json.dumps(meta),))
+        self._event("cohort_lifecycle", {"cohort": cohort, "lifecycle": life})
+
+    def complete_cohort(self, cohort, items):
+        from circuitpilot.task9_9_calibration_resolution import resolve, ledger_results, key
+        resolved = resolve(ledger_results(self), self.links())
+        planned = {key(asdict(i)) for i in items if i.cohort == cohort}
+        schedules = [s for s in self.records("schedule_bound") if s["cohort"] == cohort]
+        expected_hashes = [digest(asdict(i)) for i in items if i.cohort == cohort]
+        if not schedules or schedules[0]["item_hashes"] != expected_hashes:
+            raise ProtocolError("completion must bind the durable fixed schedule")
+        measured = [r for r in resolved["measurements"] if r["item"]["cohort"] == cohort]
+        links = [r for r in resolved["links"] if r["item"]["cohort"] == cohort]
+        if (not planned or self._meta()["state"] != "active" or self.summary()["unresolved_run_ids"]
+                or {key(r["item"]) for r in measured+links} != planned
+                or any(r["action"]["session"] != "continue" for r in measured)
+                or any(r["reason"] not in {"model_invalid", "valid_hard_fail"} for r in links)):
+            raise ProtocolError("stage incomplete or globally stopped; cannot mark completed")
+        with self.transaction():
+            life = self._meta()["cohort_lifecycles"].get(cohort)
+            if life and life["status"] == "completed": return
+            self._cohort(cohort, "completed", "fixed_schedule_resolved")
+            if all(self._meta()["cohort_lifecycles"].get(c, {}).get("status") == "completed"
+                   for c in self.budget["cohorts"]):
+                meta = self._meta()
+                meta["global_lifecycle"] = {"status": "completed", "ended_wall": self.wall_clock()}
+                self.db.execute("UPDATE meta SET payload=? WHERE id=1", (json.dumps(meta),))
+                self._event("global_completed", meta["global_lifecycle"])
+
+    def wall_elapsed(self, cohort=None):
+        meta = self._meta()
+        if cohort is None:
+            end = meta["global_lifecycle"]["ended_wall"]
+            return (self.wall_clock() if end is None else end) - meta["started_wall"]
+        life = meta["cohort_lifecycles"].get(cohort)
+        if life is None: return 0.
+        end = life["ended_wall"] if life["status"] in {"completed", "terminated"} else self.wall_clock()
+        return end - life["started_wall"]
+
+    def check_wall_room(self, cohort, reserve):
+        for name, cap in ((None, self.budget["wall_seconds"]),
+                          (cohort, self.budget["cohorts"][cohort]["wall_seconds"])):
+            elapsed = self.wall_elapsed(name)
+            if elapsed < 0 or elapsed + reserve > cap:
+                raise ProtocolError("wall reservation cannot fit global/cohort window")
 
     def rows(self):
         return [json.loads(row[0]) for row in self.db.execute("SELECT payload FROM attempts ORDER BY rowid")]
@@ -177,8 +243,11 @@ class Ledger:
             event = json.loads(payload)
             if event["kind"] == "created": replayed_meta = dict(event["payload"])
             if event["kind"] == "state": replayed_meta.update(event["payload"])
+            if event["kind"] == "global_completed": replayed_meta["global_lifecycle"] = event["payload"]
+            if event["kind"] == "cohort_lifecycle":
+                replayed_meta["cohort_lifecycles"][event["payload"]["cohort"]] = event["payload"]["lifecycle"]
             if event["kind"] == "not_run": replayed_links.append(event["payload"])
-            if event["kind"] in {"reserved", "started", "finished"}:
+            if event["kind"] in {"reserved", "prepared", "started", "finished"}:
                 row = event["payload"]; replayed[row["run_id"]] = row
         if meta != replayed_meta or self.links() != replayed_links:
             raise ProtocolError("metadata/not_run table disagrees with durable event replay")
@@ -210,10 +279,20 @@ class Ledger:
                         or not retry_approval.get("evidence_hash") or not retry_approval.get("approval_record_id")
                         or any(r.get("retry_of") == retry_of for r in rows)):
                     raise ProtocolError("only one specifically approved identical host-I/O retry")
+                if self.source_kind == "real_ngspice" and retry_approval["evidence_hash"] != digest(parent["receipt"]):
+                    raise ProtocolError("retry approval must bind the archived failure receipt")
+                if self.source_kind == "real_ngspice":
+                    prior_directory = Path(parent["directory"])
+                    if (json.loads((prior_directory/"lifecycle.json").read_text()) != parent["receipt"]
+                            or sha256((prior_directory/"circuit.cir").read_bytes()).hexdigest() != parent.get("process_input_hash")):
+                        raise ProtocolError("archived retry input/failure evidence changed")
             elif meta["state"] != "active":
                 raise ProtocolError("session stopped; no implicit resumption")
+            if meta["global_lifecycle"]["status"] == "completed": raise ProtocolError("session completed")
             if item.cohort not in self.budget["cohorts"]:
                 raise ProtocolError("unapproved cohort")
+            life = meta["cohort_lifecycles"].get(item.cohort)
+            if life and life["status"] != "active": raise ProtocolError("cohort already terminal")
             if retry and item.analysis not in self.budget["cohorts"][item.cohort].get("retry_analyses", []):
                 raise ProtocolError("retry reserve cannot be transferred between analysis types")
             extra_items, extra_purposes = set(), set()
@@ -238,11 +317,7 @@ class Ledger:
                     if used + increment > limits[kind]: raise ProtocolError(f"{name} {kind} limit")
                 if sum(r["process_seconds"] for r in subset) + timeout > limits["simulator_seconds"]:
                     raise ProtocolError(f"{name} cumulative time reserve limit")
-                wall_start = meta["started_wall"] if name == "global" else min(
-                    [r["reserved_wall"] for r in subset] or [self.wall_clock()])
-                wall_elapsed = self.wall_clock() - wall_start
-                if wall_elapsed < 0 or wall_elapsed >= limits["wall_seconds"]:
-                    raise ProtocolError(f"{name} wall limit")
+            self.check_wall_room(item.cohort, timeout)
             run_id = uuid4().hex
             directory = self.root / run_id
             directory.mkdir(exist_ok=False)
@@ -251,26 +326,26 @@ class Ledger:
                    "reserved_seconds": timeout, "allocated_analyses": analysis_charge(item.analysis),
                    "process_calls": None, "process_seconds": None, "start_confirmed": False}
             if retry: self._state("active", "specifically_approved_host_io_retry")
+            if not life: self._cohort(item.cohort, "active")
             self.db.execute("INSERT INTO attempts VALUES(?,?)", (run_id, json.dumps(row)))
             self._event("reserved", row)
             return row
 
-    def authorize_holdout(self, record):
+    def authorize_holdout(self, record, *, commit=True):
         """Add a narrower stage approval, never rewrite the initial authorization or budget."""
         self.audit()
+        if record in self.records("holdout_authorized"): return
         from circuitpilot.task9_protocol import CANONICAL_CORNER_ORDER
-        from circuitpilot.task9_9_calibration_fixtures import fixture_cases
-        rows = self.rows()
-        fixtures = [r for r in rows if r["item"]["cohort"] == "fixture_calibration" and r["retry_of"] is None]
-        expected = {c["id"]: c["expected_event"] for c in fixture_cases()}
-        fixture_ok = len(fixtures) == 18 and all(r["state"] == "finished" and
-            r["event"] == expected.get(r["item"]["candidate_id"]) and
-            r["receipt"]["action"]["session"] == "continue" for r in fixtures)
-        calibration = [r for r in rows if r["item"]["cohort"] == "ota_calibration" and r["retry_of"] is None]
-        valid = [r for r in calibration if r["state"] == "finished" and r["event"] in {"valid_pass", "valid_hard_fail"}]
+        from circuitpilot.task9_9_calibration_resolution import resolve, ledger_results, fixture_pass
+        resolved = resolve(ledger_results(self), self.links())
+        fixtures = [r for r in ledger_results(self) if r["item"]["cohort"] == "fixture_calibration"]
+        fixture_ok = fixture_pass(fixtures)
+        calibration = [r for r in resolved["measurements"] if r["item"]["cohort"] == "ota_calibration"]
+        valid = [r for r in calibration if r["measurement"]["event"] in {"valid_pass", "valid_hard_fail"}
+                 and r["action"]["session"] == "continue"]
         cells = {(r["item"]["corner_id"], r["item"]["analysis"]) for r in valid}
         complete = any(sum(r["item"]["evaluation_id"] == key for r in valid) == 45 for key in {r["item"]["evaluation_id"] for r in valid})
-        links = [l for l in self.links() if l["item"]["cohort"] == "ota_calibration"]
+        links = [l for l in resolved["links"] if l["item"]["cohort"] == "ota_calibration"]
         cells_required = {(c,a) for c in CANONICAL_CORNER_ORDER for a in ("op", "ac", "transient")}
         if (self._meta()["state"] != "active" or not fixture_ok or cells != cells_required or not complete
                 or len(calibration)+len(links) != 360 or self.summary()["unresolved_run_ids"]
@@ -279,8 +354,8 @@ class Ledger:
                 or record.get("seal_intact") is not True or record.get("seal_precedes_calibration_results") is not True
                 or not record.get("approved_item_hashes")):
             raise ProtocolError("holdout stage approval/ledger-derived calibration coverage insufficient")
-        with self.transaction():
-            self._event("holdout_authorized", record)
+        if commit:
+            with self.transaction(): self._event("holdout_authorized", record)
 
     def assert_launch_ready(self, row):
         """Recheck elapsed wall budget after preparation and slow file-identity checks."""
@@ -290,11 +365,54 @@ class Ledger:
         current = next(r for r in self.rows() if r["run_id"] == row["run_id"])
         if current["state"] != "reserved": raise ProtocolError("not a fresh reservation")
         cohort = row["item"]["cohort"]
-        first = min(r["reserved_wall"] for r in self.rows() if r["item"]["cohort"] == cohort)
-        for start, cap in ((meta["started_wall"], self.budget["wall_seconds"]),
-                           (first, self.budget["cohorts"][cohort]["wall_seconds"])):
-            elapsed = self.wall_clock() - start
-            if elapsed < 0 or elapsed >= cap: raise ProtocolError("prelaunch wall/clock limit")
+        self.check_wall_room(cohort, row["reserved_seconds"])
+
+    def prepared(self, run_id, input_hash):
+        with self.transaction():
+            row = next(r for r in self.rows() if r["run_id"] == run_id)
+            if row["retry_of"]:
+                parent = next(r for r in self.rows() if r["run_id"] == row["retry_of"])
+                if parent.get("process_input_hash") != input_hash:
+                    raise ProtocolError("retry electrical/input bytes changed")
+            self._update(run_id, {"process_input_hash": input_hash}, "prepared")
+
+    def apply_model_clearance(self, record):
+        """File-bound manual review, not a re-run or modification of old measurement."""
+        self.audit()
+        row = next((r for r in self.rows() if r["run_id"] == record.get("run_id")), None)
+        if (not row or row["state"] != "finished" or row["event"] != "model_invalid"
+                or self._meta()["state"] != "halt" or self._meta().get("reason") != "model_invalid"
+                or self.auth.get("allow_local_model_rejection") is not True
+                or record.get("status") != "approved" or record.get("binding") != self.binding
+                or not record.get("approval_record_id")
+                or record.get("evidence_hash") != digest(row["receipt"]["measurement"].get("raw_file_hashes", {}))
+                or record.get("systemic_assessment") != "candidate_local_only"
+                or not self.summary()["budget_verified"]):
+            raise ProtocolError("model rejection review cannot bypass identity/cost/reliability gates")
+        measurement = row["receipt"]["measurement"]
+        hashes = measurement.get("raw_file_hashes", {})
+        if not hashes: raise ProtocolError("raw evidence hash manifest required for manual clearance")
+        for name, expected in hashes.items():
+            if sha256((Path(row["directory"])/name).read_bytes()).hexdigest() != expected:
+                raise ProtocolError("model rejection evidence changed")
+        gates = dict(measurement.get("local_gates", {})); gates["systemic_clearance_bound"] = True
+        gates["costs_verified"] = self.summary()["accounting_verified"]
+        gates["budget_available"] = self.summary()["budget_within_limits"]
+        action = decide(Policy(**row["item"]["policy"]), "model_invalid", gates)
+        if action.session != "continue": raise ProtocolError("candidate-local reliability gates not met")
+        cohort = row["item"]["cohort"]
+        # Termination receipts remain archived; reopening uses the SAME start timestamp,
+        # so all intervening manual waiting is charged, not refunded.
+        life = self._meta()["cohort_lifecycles"][cohort]
+        if self.wall_clock()-self._meta()["started_wall"]+30 > self.budget["wall_seconds"]:
+            raise ProtocolError("review wait exhausted global room")
+        if self.wall_clock()-life["started_wall"]+30 > self.budget["cohorts"][cohort]["wall_seconds"]:
+            raise ProtocolError("review wait exhausted cohort room")
+        self.check_wall_room(cohort, 30)
+        with self.transaction():
+            self._event("model_clearance_applied", {"run_id": row["run_id"], "record": record, "action": asdict(action)})
+            self._state("active", "explicit_candidate_local_review")
+            self._cohort(cohort, "active", "explicit_review_same_clock")
 
     def _update(self, run_id, change, event):
         row = json.loads(self.db.execute("SELECT payload FROM attempts WHERE run_id=?", (run_id,)).fetchone()[0])
@@ -323,15 +441,15 @@ class Ledger:
             if row["start_confirmed"] and not started: raise ProtocolError("cannot erase confirmed start")
             result = self._update(run_id, {"state": "finished", "start_confirmed": started,
                  "process_calls": int(started), "process_seconds": elapsed, "event": event, "receipt": receipt}, "finished")
+            if elapsed > self.budget["timeout_seconds"]:
+                self._state("halt", "single_process_actual_time_over_cap_including_cleanup")
             for limits, subset in [(self.budget, self.rows()), (self.budget["cohorts"][row["item"]["cohort"]],
                                   [r for r in self.rows() if r["item"]["cohort"] == row["item"]["cohort"]])]:
                 if sum(r["process_seconds"] or 0 for r in subset) > limits["simulator_seconds"]:
                     self._state("halt", "actual_runtime_over_cap_including_cleanup")
-            meta = self._meta()
-            for start, cap in [(meta["started_wall"], self.budget["wall_seconds"]),
-                   (min(r["reserved_wall"] for r in self.rows() if r["item"]["cohort"] == row["item"]["cohort"]),
-                    self.budget["cohorts"][row["item"]["cohort"]]["wall_seconds"])]:
-                wall_elapsed = self.wall_clock() - start
+            for name, cap in [(None, self.budget["wall_seconds"]),
+                   (row["item"]["cohort"], self.budget["cohorts"][row["item"]["cohort"]]["wall_seconds"])]:
+                wall_elapsed = self.wall_elapsed(name)
                 if wall_elapsed < 0 or wall_elapsed > cap: self._state("halt", "wall_cap_or_clock_anomaly")
             return result
 
@@ -347,11 +465,13 @@ class Ledger:
         known = [r for r in rows if r["state"] == "finished"]
         unknown = [r["run_id"] for r in rows if r["state"] != "finished"]
         meta = self._meta()
-        within = sum(r["process_seconds"] for r in known) <= self.budget["simulator_seconds"] and 0 <= self.wall_clock()-meta["started_wall"] <= self.budget["wall_seconds"]
+        within = (sum(r["process_seconds"] for r in known) <= self.budget["simulator_seconds"]
+                  and all(r["process_seconds"] <= self.budget["timeout_seconds"] for r in known)
+                  and 0 <= self.wall_elapsed() <= self.budget["wall_seconds"])
         for cohort, limits in self.budget["cohorts"].items():
             subset = [r for r in rows if r["item"]["cohort"] == cohort]
             if subset:
-                within &= sum(r["process_seconds"] or 0 for r in subset) <= limits["simulator_seconds"] and 0 <= self.wall_clock()-min(r["reserved_wall"] for r in subset) <= limits["wall_seconds"]
+                within &= sum(r["process_seconds"] or 0 for r in subset) <= limits["simulator_seconds"] and 0 <= self.wall_elapsed(cohort) <= limits["wall_seconds"]
         return {"session_state": meta["state"], "source_kind": self.source_kind,
                 "entered_evaluations": len({r["item"]["evaluation_id"] for r in rows}),
                 "attempts": len(rows), "confirmed_process_calls": sum(r["start_confirmed"] for r in rows),
@@ -361,7 +481,8 @@ class Ledger:
                 "total_seconds": None if unknown else sum(r["process_seconds"] for r in known),
                 "unresolved_run_ids": unknown, "unresolved_reserved_seconds": sum(r["reserved_seconds"] for r in rows if r["state"] != "finished"),
                 "accounting_verified": not unknown, "budget_within_limits": bool(within), "budget_verified": not unknown and bool(within),
-                "linked_not_run": len(self.links()), "retry_attempts": sum(r["retry_of"] is not None for r in rows)}
+                "linked_not_run": len(self.links()), "retry_attempts": sum(r["retry_of"] is not None for r in rows),
+                "cohort_lifecycles": meta["cohort_lifecycles"], "global_wall_elapsed": self.wall_elapsed()}
 
     def assert_source_kind(self, source_kind):
         if source_kind != self.source_kind: raise ProtocolError("accounting source mismatch")
@@ -379,6 +500,11 @@ class Ledger:
                 raise ProtocolError("unresolved or altered authoritative receipt")
 
 
+class ConfirmedTemporaryHostIO(OSError):
+    confirmed_not_started = True
+    temporary_host_io = True
+
+
 class RealBackend:
     source_kind = "real_ngspice"
 
@@ -392,7 +518,16 @@ class RealBackend:
         if sha256(self.executable.read_bytes()).hexdigest() != self.expected_hash:
             raise ProtocolError("executable identity changed")
         # Logs are closed by the parent immediately; child retains inherited file handles.
-        with (directory / "console.log").open("xb") as log:
+        try:
+            log_handle = (directory / "console.log").open("xb")
+        except OSError as error:
+            if getattr(error, "winerror", None) in {32, 33} or error.errno in {errno.EAGAIN, errno.EBUSY}:
+                # This occurs BEFORE Popen. Specific human approval is still mandatory.
+                raise ConfirmedTemporaryHostIO(
+                    f"prelaunch log sharing/temporary host-I/O failure: {error!r}; "
+                    f"errno={error.errno!r}, winerror={getattr(error, 'winerror', None)!r}") from error
+            raise
+        with log_handle as log:
             return subprocess.Popen([str(self.executable), "-b", "-o", "ngspice.log", "circuit.cir"],
                                     cwd=directory, stdout=log, stderr=subprocess.STDOUT)
 
@@ -419,6 +554,9 @@ class Session:
         phase = "prepare"
         try:
             self.prepare(item, directory)
+            input_path = directory / "circuit.cir"
+            input_hash = sha256(input_path.read_bytes()).hexdigest() if input_path.is_file() else digest(asdict(item))
+            self.ledger.prepared(row["run_id"], input_hash)
             phase = "identity"
             if self.verify_identity() is not True: raise ProtocolError("identity changed during preparation")
             phase = "budget"
@@ -429,7 +567,9 @@ class Session:
             started = True
             phase = "running"
             self.ledger.started(row["run_id"], process.pid)
-            returncode = process.wait(timeout=self.ledger.budget["timeout_seconds"])
+            remaining = self.ledger.budget["timeout_seconds"] - (self.clock() - start)
+            if remaining <= 0: raise subprocess.TimeoutExpired("PID/start interval", 30)
+            returncode = process.wait(timeout=remaining)
             if type(returncode) is not int: raise ProtocolError("exit must be confirmed")
         except BaseException as original:
             cleanup = cleanup_started_process(process) if process is not None else {"confirmed_terminated": False}
@@ -442,7 +582,10 @@ class Session:
                      "identity_error" if phase == "identity" else "budget_exhausted" if phase == "budget" else
                      "integrity_error" if phase == "prepare" else "simulation_error")
             record = {"exception": exception_record(original), "cleanup": cleanup, "event": event,
-                      "start_confirmed": started, "elapsed_seconds": elapsed}
+                      "start_confirmed": started, "elapsed_seconds": elapsed,
+                      "process_status": "not_started" if not_started else "terminated" if confirmed else "unresolved",
+                      "measurement": {"event": event, "measurement_status": "unavailable"},
+                      "action": asdict(decide(item.policy, event))}
             secondary_errors = []
             try:
                 with (directory / "lifecycle.json").open("x", encoding="utf-8") as handle:
@@ -465,7 +608,8 @@ class Session:
             raise
         elapsed = self.clock() - start  # includes PID recording and wait, never capped at timeout
         try:
-            result = self.parse(item, directory, row["run_id"], returncode)
+            result = ({"event": "timeout", "actual_interval_overrun": True} if elapsed > 30 else
+                      self.parse(item, directory, row["run_id"], returncode))
             if result.get("event") == "model_invalid":
                 gates = dict(result.get("local_gates", {}))
                 gates["terminated"] = True
@@ -473,7 +617,11 @@ class Session:
                 gates["budget_available"] = all(
                     sum(r["process_seconds"] or 0 for r in self.ledger.rows() if group == "global" or r["item"]["cohort"] == item.cohort) + elapsed <= limits["simulator_seconds"]
                     for group, limits in [("global", self.ledger.budget), (item.cohort, self.ledger.budget["cohorts"][item.cohort])])
-                gates["remaining_cases_preregistered"] = self.backend.source_kind == "synthetic_mock" or digest(asdict(item)) in self.ledger.auth.get("approved_item_hashes", [])
+                gates["budget_available"] &= (0 <= self.ledger.wall_elapsed() <= self.ledger.budget["wall_seconds"]
+                    and 0 <= self.ledger.wall_elapsed(item.cohort) <= self.ledger.budget["cohorts"][item.cohort]["wall_seconds"])
+                approved = set(self.ledger.auth.get("approved_item_hashes", []))
+                for opening in self.ledger.records("holdout_authorized"): approved.update(opening["approved_item_hashes"])
+                gates["remaining_cases_preregistered"] = self.backend.source_kind == "synthetic_mock" or digest(asdict(item)) in approved
                 if self.ledger.auth.get("allow_local_model_rejection") is not True: gates["systemic_clearance_bound"] = False
                 result["local_gates"] = gates
             action = decide(item.policy, result["event"], result.get("local_gates"))
@@ -502,9 +650,12 @@ class Session:
             self.ledger.halt("receipt_evidence_persistence_failure")
             raise
         if action.session != "continue": self.ledger.halt(result["event"], action.session)
-        return {"run_id": row["run_id"], "item": asdict(item), "measurement": result, "action": asdict(action)}
+        final_row = next(r for r in self.ledger.rows() if r["run_id"] == row["run_id"])
+        return {"run_id": row["run_id"], "item": asdict(item), "measurement": result, "action": asdict(action),
+                "retry_of": retry_of, "retry_approval": retry_approval, "binding": self.ledger.binding,
+                "process_input_hash": final_row["process_input_hash"], "cost_verified": True}
 
-    def run(self, items: list[Item]):
+    def run(self, items: list[Item], *, resume=False):
         """Fixed suite, no generation/search, no automatic retries or mode changes."""
         identities = {}
         keys = set()
@@ -519,11 +670,39 @@ class Session:
         except ProtocolError:
             self.ledger.halt("schedule_identity_error")
             raise
+        from circuitpilot.task9_9_calibration_resolution import ledger_results, resolve, key
+        for cohort in {i.cohort for i in items}:
+            schedule = {"cohort": cohort, "item_hashes": [digest(asdict(i)) for i in items if i.cohort == cohort]}
+            existing_schedule = [s for s in self.ledger.records("schedule_bound") if s["cohort"] == cohort]
+            if existing_schedule and existing_schedule != [schedule]:
+                self.ledger.halt("resumed_schedule_changed")
+                raise ProtocolError("resumed schedule differs from persisted plan")
+            if not existing_schedule:
+                with self.ledger.transaction(): self.ledger._event("schedule_bound", schedule)
         rejected, results, global_parent = {}, [], None
+        existing = {}
+        if resume:
+            if self.ledger._meta()["state"] != "active" or self.ledger.summary()["unresolved_run_ids"]:
+                raise ProtocolError("resume requires explicit resolved review/retry; no automatic recovery")
+            prior = resolve(ledger_results(self.ledger), self.ledger.links())
+            existing = {key(r["item"]): r for r in prior["measurements"]}
+            if any(r["action"]["session"] != "continue" for r in existing.values()):
+                raise ProtocolError("unrecovered global failure blocks resumed schedule")
+            approved_resume = self.ledger.records("model_clearance_applied") or any(
+                r.get("retry_of") for r in self.ledger.rows())
+            if not approved_resume: raise ProtocolError("no approved resume receipt")
+            planned_keys = {key(asdict(i)) for i in items}
+            results = [r for r in ledger_results(self.ledger) if key(r["item"]) in planned_keys]
+            for r in existing.values():
+                if r["action"]["candidate"] == "stop":
+                    rejected[r["item"]["evaluation_id"]] = (r["run_id"], r["measurement"]["event"])
         for index, item in enumerate(items):
+            if key(asdict(item)) in existing: continue
             if global_parent is not None or item.evaluation_id in rejected:
                 parent, reason = (global_parent, "global_stop") if global_parent else rejected[item.evaluation_id]
                 self.ledger.not_run(item, parent_run_id=parent, reason=reason)
+                if global_parent is None and not any(i.cohort == item.cohort for i in items[index+1:]):
+                    self.ledger.complete_cohort(item.cohort, items)
                 continue
             try:
                 result = self.execute(item)
@@ -539,4 +718,9 @@ class Session:
                 rejected[item.evaluation_id] = (result["run_id"], result["measurement"]["event"])
             if result["action"]["session"] != "continue" or self.ledger._meta()["state"] != "active":
                 global_parent = result["run_id"]
+            if global_parent is None and not any(i.cohort == item.cohort for i in items[index+1:]):
+                self.ledger.complete_cohort(item.cohort, items)
+        if resume:
+            for cohort in {i.cohort for i in items}:
+                if self.ledger._meta()["state"] == "active": self.ledger.complete_cohort(cohort, items)
         return {"results": results, "accounting": self.ledger.summary(), "skips": self.ledger.links()}

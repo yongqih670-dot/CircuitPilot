@@ -17,13 +17,13 @@ from circuitpilot.task9_protocol import CANONICAL_CORNER_ORDER
 from circuitpilot.task9_9_spec import SPEC_DIRECTORY, candidate_identity_hash, digest, semantic_hashes, load_requirements
 from circuitpilot.task9_9_calibration_protocol import contract
 from circuitpilot.task9_9_calibration_fixtures import fixture_cases, render_fixture, check_connections
-from circuitpilot.task9_9_calibration_session import host_identity
+from circuitpilot.task9_9_calibration_session import host_identity, VERSION
 
-DEST = SPEC_DIRECTORY/"freeze_candidate"
+DEST = SPEC_DIRECTORY/"freeze_candidate_successor"
 NEW_SOURCES = ["src/circuitpilot/task9_9_calibration_"+n+".py" for n in
-               ("protocol", "session", "sampling", "fixtures", "entry")] + [
+               ("protocol", "session", "sampling", "fixtures", "entry", "resolution")] + [
     "scripts/task9_9_prepare_freeze.py", "scripts/task9_9_calibration.py", "scripts/task9_9_freeze_audit.py",
-    "tests/test_task9_9_calibration_readiness.py"]
+    "tests/test_task9_9_calibration_readiness.py", "tests/test_task9_9_freeze_integration.py"]
 
 
 def write(path, payload):
@@ -143,9 +143,28 @@ def build():
     write(DEST/"fixture_templates_manifest.json", {"status": "unexecuted_fixed_fixture_templates", "templates": fixture_rows,
                                                  "new_real_processes": 0, "new_OTA_samples_generated": 0})
     parent = candidate_identity_hash()
-    artifacts = ["execution_contract.json", "calibration_holdout_plan.json", "environment_identity.json", "fixture_templates_manifest.json"]
-    definition = {"schema_version": "task9_9_freeze_review_candidate_v1", "status": "implementation_candidate_not_final_freeze",
-        "parent_commit": "44991fe9dc4034dd35d2ab36a07c95e89db3d252", "engine_candidate_hash": parent,
+    controls = {"version": "task9_9_time_and_acceptance_v2", "status": "proposal_only",
+        "single_process_interval": "before_backend_start_through_PID_record_and_wait_including_cleanup",
+        "wait_timeout": "30_minus_elapsed_start_and_PID_interval",
+        "prelaunch_room": "global_and_active_cohort_elapsed_plus_30_lte_original_cap_recheck_after_prepare_identity",
+        "actual_overrun": "charge_unclipped_and_global_halt", "unknown_runtime": "unresolved_no_release_no_launch",
+        "stage_lifecycle": ["active", "completed", "terminated"],
+        "stage_end": "durable_fixed_schedule_resolved_or_global_halt_not_report_time",
+        "manual_wait": "counts_until_completion_or_termination_reopen_keeps_original_start",
+        "global_clock": "durable_session_creation_never_reset_end_at_completed_plan_or_termination",
+        "acceptance_resolution": "task9_9_analysis_resolution_v2",
+        "retry": "one_specific_approved_receipt_bound_identical_host_IO_retry_per_nontransferable_cohort_reserve",
+        "all_attempts": "permanently_preserved_and_individually_billed",
+        "model_rejected_after_valid_prefix": "model_invalid_physical_undetermined_no_exact_linked_not_run",
+        "cli_review_paths": ["--review-record", "--retry-record", "--model-clearance-record", "--holdout-open-record"],
+        "automatic_retry": False, "new_simulation_authorized": False}
+    write(DEST/"time_and_acceptance_contract.json", controls)
+    artifacts = ["execution_contract.json", "calibration_holdout_plan.json", "environment_identity.json", "fixture_templates_manifest.json",
+                 "time_and_acceptance_contract.json", "parent_preservation.json"]
+    parent_outer = json.loads((SPEC_DIRECTORY/"freeze_candidate/freeze_candidate_manifest.json").read_text())
+    definition = {"schema_version": "task9_9_freeze_review_candidate_v2", "status": "implementation_candidate_not_final_freeze",
+        "parent_commit": "9a7492bac05d7c750f0636d5b827d22b8934bc0a",
+        "parent_implementation_candidate_hash": parent_outer["implementation_candidate_hash"], "engine_candidate_hash": parent,
         "parent_B2_proposal_hash": digest(json.loads((SPEC_DIRECTORY/"phase_b_2/prospective_acceptance_protocol.json").read_text())),
         "physical_definition": semantic_hashes(), "physical_requirements_changed": False,
         "frozen_engine_component": "A/B0 evaluator/parser/physical rules remain pinned to parent; outer session identity is new",
@@ -163,7 +182,7 @@ def build():
         "final_definition_approved": False, "generation_authorized": False, "allow_local_model_rejection": False,
         "binding": {"implementation_candidate_hash": identity, "engine_candidate_hash": parent,
             "final_benchmark_hash": None, "plan_byte_hash": sha256((DEST/"calibration_holdout_plan.json").read_bytes()).hexdigest(),
-            "plan_semantic_hash": digest(plan), "environment_hash": digest(env), "runner_version": "task9_9_calibration_session_v1",
+            "plan_semantic_hash": digest(plan), "environment_hash": digest(env), "runner_version": VERSION,
             "ledger_path": None, "output_root": None}, "approval_record_id": None,
         "approved_item_hashes": [], "approved_purposes": [], "holdout_execution_authorized": False,
         "note": "fill only in NEW independently approved record after final freeze; never overwrite frozen proposal"})
@@ -171,6 +190,12 @@ def build():
         "binding": None, "approval_record_id": None, "calibration_report_path": None, "calibration_report_hash": None,
         "ciphertext_payload_sha256": None, "plaintext_samples_sha256": None, "custodian_identity": None,
         "seal_intact": False, "seal_precedes_calibration_results": False, "approved_item_hashes": []})
+    for name, fields in {
+        "retry_approval_template.json": {"retry_of": None, "classification": "confirmed_temporary_host_io", "evidence_hash": None},
+        "model_clearance_template.json": {"run_id": None, "systemic_assessment": "candidate_local_only", "evidence_hash": None},
+        "manual_review_template.json": {"run_id": None, "assessment": None, "evidence_hash": None}
+    }.items():
+        write(DEST/name, {"status": "proposal_only", "binding": None, "approval_record_id": None, **fields})
     print(json.dumps({"implementation_candidate_hash": identity, "main_processes": 558, "maximum_with_reserves": 561,
                       "ngspice_starts": 0, "OTA_samples_generated": 0}, indent=2))
 

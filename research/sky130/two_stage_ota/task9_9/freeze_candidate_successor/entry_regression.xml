@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="15" time="3.354" timestamp="2026-10-03T00:00:33.511026" hostname="DESKTOP-669560C"><properties><property name="candidate_benchmark_hash" value="f3213ecb6f923297d31c764d57748bddf1021fcb04b8fe7321e52b399e3dd8bf" /><property name="b0_real_ngspice_starts" value="0" /></properties><testcase classname="tests.test_task9_9_freeze_integration" name="test_start_and_pid_exhaust_deadline_still_cleanup" time="0.093" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_prefix_model_rejection_missing_gate_globally_stops[fresh_complete_artifacts]" time="0.193" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_prefix_model_rejection_missing_gate_globally_stops[identity_verified]" time="0.185" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_prefix_model_rejection_missing_gate_globally_stops[coordinates_verified]" time="0.190" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_prefix_model_rejection_missing_gate_globally_stops[finite_vectors]" time="0.191" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_prefix_model_rejection_missing_gate_globally_stops[signed_domain_replayed]" time="0.191" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_prefix_model_rejection_missing_gate_globally_stops[systemic_clearance_bound]" time="0.199" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_bad_retry_records_cannot_be_selected[status-proposal_only]" time="0.130" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_bad_retry_records_cannot_be_selected[binding-value1]" time="0.119" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_bad_retry_records_cannot_be_selected[classification-parse_error]" time="0.125" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_bad_retry_records_cannot_be_selected[retry_of-other]" time="0.112" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_bad_retry_records_cannot_be_selected[approval_record_id-None]" time="0.110" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_bad_retry_records_cannot_be_selected[evidence_hash-None]" time="0.123" /><testcase classname="tests.test_task9_9_freeze_integration" name="test_actual_cli_consumes_review_or_single_retry_records[host_io]" time="0.541"><failure message="FileExistsError: [Errno 17] File exists: 'C:\\Users\\Eterna1\\AppData\\Local\\Temp\\pytest-of-Eterna1\\pytest-158\\test_actual_cli_consumes_revie0\\ota_calibration_coverage_7_0.json'">tmp_path = WindowsPath('C:/Users/Eterna1/AppData/Local/Temp/pytest-of-Eterna1/pytest-158/test_actual_cli_consumes_revie0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000267D1C847A0&gt;
+event = 'host_io'
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x00000267D1C3ED20&gt;
+
+    @pytest.mark.parametrize("event",["host_io","model_invalid"])
+    def test_actual_cli_consumes_review_or_single_retry_records(tmp_path,monkeypatch,event,capsys):
+        cli,args,binding,auth,budget,clock=cli_mock_environment(tmp_path,monkeypatch,event)
+        if event=="host_io":
+            with pytest.raises(ConfirmedHostIO):cli.main(args)
+        else:cli.main(args)
+        ledger=Ledger(Path(binding["ledger_path"]),Path(binding["output_root"]),binding=binding,auth=auth,
+                      budget=budget,source_kind="real_ngspice",wall_clock=clock)
+        parent=ledger.rows()[-1]
+        review={"status":"approved","binding":binding,"run_id":parent["run_id"],
+                "approval_record_id":"mock_manual_review","evidence_hash":digest(parent["receipt"])}
+        review_path=tmp_path/"review.json";review_path.write_text(json.dumps(review))
+        cli.main(args+["--review-record",str(review_path)])
+        assert ledger.records("manual_review_no_resume")
+        if event=="host_io":
+            record={"status":"approved","binding":binding,"retry_of":parent["run_id"],
+                "approval_record_id":"mock_one_retry","classification":"confirmed_temporary_host_io",
+                "evidence_hash":digest(parent["receipt"])}
+            flag="--retry-record"
+        else:
+            record=dict(review,evidence_hash=digest(parent["receipt"]["measurement"]["raw_file_hashes"]),
+                        systemic_assessment="candidate_local_only")
+            flag="--model-clearance-record"
+        path=tmp_path/"specific_operation.json";path.write_text(json.dumps(record))
+        cli.main(args+[flag,str(path)])
+        assert ledger._meta()["state"]=="active"
+        assert len(ledger.rows())==(7 if event=="host_io" else 5)
+        assert ledger.rows()[1]["run_id"]==parent["run_id"]
+        reports=sorted(tmp_path.glob("ota_calibration_coverage_*.json"))
+        final=next(json.loads(p.read_text()) for p in reports if json.loads(p.read_text())["global_anomalies"]==[])
+        first=final["per_evaluation"][0]
+        assert first["target_acceptance"]==("partial_or_blocked" if event=="host_io" else "model_rejected")
+        assert first["physical_feasibility"]=="undetermined"
+        # Repeating the exact approval cannot rerun a completed analysis.
+&gt;       with pytest.raises(ProtocolError):cli.main(args+[flag,str(path)])
+
+tests\test_task9_9_freeze_integration.py:398: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\task9_9_calibration.py:183: in main
+    with path.open("x", encoding="utf-8") as handle: json.dump(report, handle, sort_keys=True, indent=2)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Eterna1/AppData/Local/Temp/pytest-of-Eterna1/pytest-158/test_actual_cli_consumes_revie0/ota_calibration_coverage_7_0.json')
+mode = 'x', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+E       FileExistsError: [Errno 17] File exists: 'C:\\Users\\Eterna1\\AppData\\Local\\Temp\\pytest-of-Eterna1\\pytest-158\\test_actual_cli_consumes_revie0\\ota_calibration_coverage_7_0.json'
+
+C:\Anaconda\Lib\pathlib.py:1013: FileExistsError</failure></testcase><testcase classname="tests.test_task9_9_freeze_integration" name="test_actual_cli_consumes_review_or_single_retry_records[model_invalid]" time="0.458"><failure message="FileExistsError: [Errno 17] File exists: 'C:\\Users\\Eterna1\\AppData\\Local\\Temp\\pytest-of-Eterna1\\pytest-158\\test_actual_cli_consumes_revie1\\ota_calibration_coverage_5_1.json'">tmp_path = WindowsPath('C:/Users/Eterna1/AppData/Local/Temp/pytest-of-Eterna1/pytest-158/test_actual_cli_consumes_revie1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000267D1C847D0&gt;
+event = 'model_invalid'
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x00000267D1C87B30&gt;
+
+    @pytest.mark.parametrize("event",["host_io","model_invalid"])
+    def test_actual_cli_consumes_review_or_single_retry_records(tmp_path,monkeypatch,event,capsys):
+        cli,args,binding,auth,budget,clock=cli_mock_environment(tmp_path,monkeypatch,event)
+        if event=="host_io":
+            with pytest.raises(ConfirmedHostIO):cli.main(args)
+        else:cli.main(args)
+        ledger=Ledger(Path(binding["ledger_path"]),Path(binding["output_root"]),binding=binding,auth=auth,
+                      budget=budget,source_kind="real_ngspice",wall_clock=clock)
+        parent=ledger.rows()[-1]
+        review={"status":"approved","binding":binding,"run_id":parent["run_id"],
+                "approval_record_id":"mock_manual_review","evidence_hash":digest(parent["receipt"])}
+        review_path=tmp_path/"review.json";review_path.write_text(json.dumps(review))
+        cli.main(args+["--review-record",str(review_path)])
+        assert ledger.records("manual_review_no_resume")
+        if event=="host_io":
+            record={"status":"approved","binding":binding,"retry_of":parent["run_id"],
+                "approval_record_id":"mock_one_retry","classification":"confirmed_temporary_host_io",
+                "evidence_hash":digest(parent["receipt"])}
+            flag="--retry-record"
+        else:
+            record=dict(review,evidence_hash=digest(parent["receipt"]["measurement"]["raw_file_hashes"]),
+                        systemic_assessment="candidate_local_only")
+            flag="--model-clearance-record"
+        path=tmp_path/"specific_operation.json";path.write_text(json.dumps(record))
+        cli.main(args+[flag,str(path)])
+        assert ledger._meta()["state"]=="active"
+        assert len(ledger.rows())==(7 if event=="host_io" else 5)
+        assert ledger.rows()[1]["run_id"]==parent["run_id"]
+        reports=sorted(tmp_path.glob("ota_calibration_coverage_*.json"))
+        final=next(json.loads(p.read_text()) for p in reports if json.loads(p.read_text())["global_anomalies"]==[])
+        first=final["per_evaluation"][0]
+        assert first["target_acceptance"]==("partial_or_blocked" if event=="host_io" else "model_rejected")
+        assert first["physical_feasibility"]=="undetermined"
+        # Repeating the exact approval cannot rerun a completed analysis.
+&gt;       with pytest.raises(ProtocolError):cli.main(args+[flag,str(path)])
+
+tests\test_task9_9_freeze_integration.py:398: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\task9_9_calibration.py:183: in main
+    with path.open("x", encoding="utf-8") as handle: json.dump(report, handle, sort_keys=True, indent=2)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Eterna1/AppData/Local/Temp/pytest-of-Eterna1/pytest-158/test_actual_cli_consumes_revie1/ota_calibration_coverage_5_1.json')
+mode = 'x', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+E       FileExistsError: [Errno 17] File exists: 'C:\\Users\\Eterna1\\AppData\\Local\\Temp\\pytest-of-Eterna1\\pytest-158\\test_actual_cli_consumes_revie1\\ota_calibration_coverage_5_1.json'
+
+C:\Anaconda\Lib\pathlib.py:1013: FileExistsError</failure></testcase></testsuite></testsuites>

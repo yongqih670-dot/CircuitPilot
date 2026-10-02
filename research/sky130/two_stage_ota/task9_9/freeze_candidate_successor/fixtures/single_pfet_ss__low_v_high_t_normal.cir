@@ -1,0 +1,23 @@
+* Task9.9 fixed single-device fixture
+.option scale=1u reltol=1e-3 abstol=1e-12 vntol=1e-6
+.param mc_mm_switch=0 mc_pr_switch=0
+.include "models/invariant.spice"
+.include "models/nfet.corner.spice"
+.include "models/pfet.corner.spice"
+.temp 125
+VDD vdd 0 DC 1.6200000000000001
+VD d 0 DC 1.02
+VG g 0 DC 0.72000000000000008
+VS s 0 DC 1.6200000000000001
+VB b 0 DC 1.6200000000000001
+XM1 d g s b sky130_fd_pr__pfet_01v8 W=2 L=0.5
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+op
+wrdata fixture_nodes.dat v(d) v(g) v(s) v(b) v(vdd)
+wrdata fixture_devices.dat @m.xm1.msky130_fd_pr__pfet_01v8[id] @m.xm1.msky130_fd_pr__pfet_01v8[vgs] @m.xm1.msky130_fd_pr__pfet_01v8[vds] @m.xm1.msky130_fd_pr__pfet_01v8[vth] @m.xm1.msky130_fd_pr__pfet_01v8[vdsat] @m.xm1.msky130_fd_pr__pfet_01v8[gm] @m.xm1.msky130_fd_pr__pfet_01v8[gds]
+quit
+.endc
+.end

@@ -1,0 +1,542 @@
+"""Isolated, serial calibration adapter and durable reservations. Never opens B1's ledger.
+
+The outer implementation/final-freeze identity is distinct from the pinned A/B0 engine
+identity. Parsers return an event and evidence, never authority for costs or continuation.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
+import base64
+import os
+from pathlib import Path
+import sqlite3
+import struct
+import subprocess
+import sys
+import time
+from typing import Callable, Mapping
+from uuid import uuid4
+
+from circuitpilot.task9_9_accounting import count, seconds
+from circuitpilot.task9_9_calibration_protocol import LOCAL_GATES, Policy, ProtocolError, decide
+from circuitpilot.task9_9_development_runner import cleanup_started_process, exception_record
+from circuitpilot.task9_9_spec import digest
+
+VERSION = "task9_9_calibration_session_v1"
+
+
+def host_identity():
+    """Do not use platform.platform()/machine(): Windows fallbacks may spawn cmd/ver."""
+    return {"os_name": os.name, "sys_platform": sys.platform,
+            "windows_version": list(sys.getwindowsversion()) if hasattr(sys, "getwindowsversion") else None,
+            "process_architecture": os.environ.get("PROCESSOR_ARCHITECTURE"),
+            "pointer_bits": struct.calcsize("P")*8, "byteorder": sys.byteorder,
+            "runtime_environment": {k: os.environ.get(k) for k in
+                ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "PYTHONHASHSEED", "TZ")}}
+
+
+def json_safe(value):
+    if isinstance(value, bytes): return {"__bytes_base64__": base64.b64encode(value).decode()}
+    if isinstance(value, dict): return {k: json_safe(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)): return [json_safe(v) for v in value]
+    return value
+
+
+@dataclass(frozen=True)
+class Item:
+    evaluation_id: str
+    candidate_id: str
+    parameter_hash: str
+    corner_id: str
+    analysis: str
+    cohort: str
+    policy: Policy
+
+    def __post_init__(self):
+        if not all(isinstance(x, str) and x for x in
+                   (self.evaluation_id, self.candidate_id, self.parameter_hash, self.corner_id, self.cohort)):
+            raise ProtocolError("explicit evaluation/candidate/parameter/corner/cohort identities required")
+        if self.analysis not in {"op", "ac", "transient"}:
+            raise ProtocolError("invalid analysis")
+
+
+def analysis_charge(kind):
+    return {"op": int(kind in {"op", "ac"}),
+            "ac": int(kind == "ac"), "transient": int(kind == "transient")}
+
+
+def check_authorization(auth: Mapping, binding: Mapping, source_kind: str):
+    if auth.get("binding") != dict(binding) or auth.get("status") != "approved":
+        raise ProtocolError("explicit identity/plan/path-bound authorization required")
+    if source_kind == "real_ngspice":
+        if auth.get("real_simulation_authorized") is not True or auth.get("final_definition_approved") is not True:
+            raise ProtocolError("real execution requires separate final-definition and budget approval")
+        final_hash = binding.get("final_benchmark_hash")
+        if not isinstance(final_hash, str) or len(final_hash) != 64 or any(c not in "0123456789abcdef" for c in final_hash):
+            raise ProtocolError("approved final frozen identity required; candidate hash is not final freeze")
+        if auth.get("approval_record_id") is None:
+            raise ProtocolError("independent approval record required")
+    elif source_kind != "synthetic_mock" or auth.get("synthetic_test_authorized") is not True:
+        raise ProtocolError("unsupported backend / no mock authorization")
+
+
+class Ledger:
+    """Serial SQLite BEGIN IMMEDIATE reservation; slots never refunded by failed/unstarted attempts.
+
+    Hard-exit reserved/started rows are unresolved. No guessed 30 s cost, no automatic
+    PID recovery, release, reset, or resume. A new approved session cannot inherit B1 costs.
+    """
+    def __init__(self, path: Path, output_root: Path, *, binding: dict, auth: dict,
+                 budget: dict, source_kind="synthetic_mock", wall_clock=time.time):
+        self.path, self.root = Path(path).resolve(), Path(output_root).resolve()
+        self.binding, self.auth, self.budget, self.source_kind = dict(binding), dict(auth), budget, source_kind
+        self.wall_clock = wall_clock
+        check_authorization(auth, binding, source_kind)
+        if binding.get("ledger_path") != str(self.path) or binding.get("output_root") != str(self.root):
+            raise ProtocolError("fixed ledger and output root binding required")
+        if "phase_b" in self.path.parts or "phase_b" in self.root.parts:
+            raise ProtocolError("B1 paths are forbidden")
+        self._validate_budget()
+        if self.path == self.root or self.path in self.root.parents:
+            raise ProtocolError("ledger must not be an output directory")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.root.mkdir(parents=True, exist_ok=True)
+        fresh = not self.path.exists()
+        self.db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
+        self.db.execute("PRAGMA synchronous=FULL")
+        if fresh:
+            with self.transaction():
+                self.db.execute("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT)")
+                self.db.execute("CREATE TABLE attempts (run_id TEXT PRIMARY KEY, payload TEXT)")
+                self.db.execute("CREATE TABLE links (id INTEGER PRIMARY KEY, payload TEXT)")
+                self.db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, payload TEXT, hash TEXT)")
+                meta = {"version": VERSION, "binding": binding, "auth_hash": digest(auth), "budget": budget,
+                        "source_kind": source_kind, "started_wall": wall_clock(), "state": "active"}
+                self.db.execute("INSERT INTO meta VALUES(1,?)", (json.dumps(meta),))
+                self._event("created", meta)
+        self.audit()
+
+    def _validate_budget(self):
+        for group in [self.budget, *self.budget["cohorts"].values()]:
+            for k in ("main_processes", "retry_processes", "op", "ac", "transient"):
+                count(group[k], k)
+            for k in ("simulator_seconds", "wall_seconds"):
+                if seconds(group[k], k) <= 0: raise ProtocolError("positive finite time cap required")
+        if seconds(self.budget["timeout_seconds"]) != 30:
+            raise ProtocolError("frozen single-process timeout is 30 seconds")
+        if self.budget.get("automatic_retries") != 0: raise ProtocolError("no automatic retries")
+
+    @contextmanager
+    def transaction(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self.db.execute("COMMIT")
+        except BaseException:
+            self.db.execute("ROLLBACK")
+            raise
+
+    def _meta(self):
+        return json.loads(self.db.execute("SELECT payload FROM meta WHERE id=1").fetchone()[0])
+
+    def _event(self, kind, payload):
+        prior = self.db.execute("SELECT hash FROM events ORDER BY id DESC LIMIT 1").fetchone()
+        event = {"kind": kind, "payload": payload, "previous_hash": prior[0] if prior else None}
+        self.db.execute("INSERT INTO events(payload,hash) VALUES(?,?)", (json.dumps(event), digest(event)))
+
+    def _state(self, state, reason):
+        meta = self._meta(); meta["state"] = state; meta["reason"] = reason
+        self.db.execute("UPDATE meta SET payload=? WHERE id=1", (json.dumps(meta),))
+        self._event("state", {"state": state, "reason": reason})
+
+    def halt(self, reason, state="halt"):
+        with self.transaction(): self._state(state, reason)
+
+    def rows(self):
+        return [json.loads(row[0]) for row in self.db.execute("SELECT payload FROM attempts ORDER BY rowid")]
+
+    def links(self):
+        return [json.loads(row[0]) for row in self.db.execute("SELECT payload FROM links ORDER BY id")]
+
+    def audit(self):
+        previous = None
+        for payload, hash_value in self.db.execute("SELECT payload,hash FROM events ORDER BY id"):
+            event = json.loads(payload)
+            if event["previous_hash"] != previous or digest(event) != hash_value:
+                raise ProtocolError("ledger event hash-chain inconsistency")
+            previous = hash_value
+        meta = self._meta()
+        if any(meta.get(k) != v for k, v in {"version": VERSION, "binding": self.binding,
+                   "auth_hash": digest(self.auth), "budget": self.budget, "source_kind": self.source_kind}.items()):
+            raise ProtocolError("ledger identity/authorization/budget mismatch; no reset")
+        replayed, replayed_links, replayed_meta = {}, [], None
+        for payload, in self.db.execute("SELECT payload FROM events ORDER BY id"):
+            event = json.loads(payload)
+            if event["kind"] == "created": replayed_meta = dict(event["payload"])
+            if event["kind"] == "state": replayed_meta.update(event["payload"])
+            if event["kind"] == "not_run": replayed_links.append(event["payload"])
+            if event["kind"] in {"reserved", "started", "finished"}:
+                row = event["payload"]; replayed[row["run_id"]] = row
+        if meta != replayed_meta or self.links() != replayed_links:
+            raise ProtocolError("metadata/not_run table disagrees with durable event replay")
+        if replayed != {row["run_id"]: row for row in self.rows()}:
+            raise ProtocolError("attempt table disagrees with append-only event replay")
+        for row in self.rows():
+            if row["state"] == "finished":
+                count(row["process_calls"]); seconds(row["process_seconds"])
+                if row["process_calls"] != int(row["start_confirmed"]):
+                    raise ProtocolError("start/charge disagreement")
+            elif row["state"] not in {"reserved", "started", "unresolved"}:
+                raise ProtocolError("unknown durable attempt state")
+
+    def reserve(self, item: Item, *, retry_of=None, retry_approval=None):
+        self.audit()
+        with self.transaction():
+            meta, rows = self._meta(), self.rows()
+            if any(r["state"] != "finished" for r in rows):
+                raise ProtocolError("unresolved attempt: cannot release, restart, or assume timeout cost")
+            retry = retry_of is not None
+            if retry:
+                parent = next((r for r in rows if r["run_id"] == retry_of), None)
+                if (not parent or parent.get("event") != "host_io" or parent["item"] != asdict(item)
+                        or meta["state"] != "await_review" or meta.get("reason") != "host_io"
+                        or not retry_approval or retry_approval.get("status") != "approved"
+                        or retry_approval.get("binding") != self.binding
+                        or retry_approval.get("retry_of") != retry_of
+                        or retry_approval.get("classification") != "confirmed_temporary_host_io"
+                        or not retry_approval.get("evidence_hash") or not retry_approval.get("approval_record_id")
+                        or any(r.get("retry_of") == retry_of for r in rows)):
+                    raise ProtocolError("only one specifically approved identical host-I/O retry")
+            elif meta["state"] != "active":
+                raise ProtocolError("session stopped; no implicit resumption")
+            if item.cohort not in self.budget["cohorts"]:
+                raise ProtocolError("unapproved cohort")
+            if retry and item.analysis not in self.budget["cohorts"][item.cohort].get("retry_analyses", []):
+                raise ProtocolError("retry reserve cannot be transferred between analysis types")
+            extra_items, extra_purposes = set(), set()
+            for payload, in self.db.execute("SELECT payload FROM events ORDER BY id"):
+                event = json.loads(payload)
+                if event["kind"] == "holdout_authorized":
+                    extra_items.update(event["payload"]["approved_item_hashes"]); extra_purposes.add("ota_holdout")
+            if self.source_kind == "real_ngspice" and digest(asdict(item)) not in set(self.auth.get("approved_item_hashes", [])) | extra_items:
+                raise ProtocolError("real attempt not in approved fixed schedule")
+            if self.source_kind == "real_ngspice" and item.policy.purpose not in set(self.auth.get("approved_purposes", [])) | extra_purposes:
+                raise ProtocolError("cohort execution not separately authorized")
+            if not retry and any(r["item"] == asdict(item) for r in rows):
+                raise ProtocolError("analysis already attempted; require explicit retry, never duplicate main launch")
+            timeout = self.budget["timeout_seconds"]
+            for name, limits, subset in [("global", self.budget, rows),
+                    (item.cohort, self.budget["cohorts"][item.cohort], [r for r in rows if r["item"]["cohort"] == item.cohort])]:
+                quota = "retry_processes" if retry else "main_processes"
+                if sum((r.get("retry_of") is not None) == retry for r in subset) >= limits[quota]:
+                    raise ProtocolError(f"{name} {quota} exhausted")
+                for kind, increment in analysis_charge(item.analysis).items():
+                    used = sum(analysis_charge(r["item"]["analysis"])[kind] for r in subset)
+                    if used + increment > limits[kind]: raise ProtocolError(f"{name} {kind} limit")
+                if sum(r["process_seconds"] for r in subset) + timeout > limits["simulator_seconds"]:
+                    raise ProtocolError(f"{name} cumulative time reserve limit")
+                wall_start = meta["started_wall"] if name == "global" else min(
+                    [r["reserved_wall"] for r in subset] or [self.wall_clock()])
+                wall_elapsed = self.wall_clock() - wall_start
+                if wall_elapsed < 0 or wall_elapsed >= limits["wall_seconds"]:
+                    raise ProtocolError(f"{name} wall limit")
+            run_id = uuid4().hex
+            directory = self.root / run_id
+            directory.mkdir(exist_ok=False)
+            row = {"run_id": run_id, "directory": str(directory), "item": asdict(item), "state": "reserved",
+                   "retry_of": retry_of, "retry_approval": retry_approval, "reserved_wall": self.wall_clock(),
+                   "reserved_seconds": timeout, "allocated_analyses": analysis_charge(item.analysis),
+                   "process_calls": None, "process_seconds": None, "start_confirmed": False}
+            if retry: self._state("active", "specifically_approved_host_io_retry")
+            self.db.execute("INSERT INTO attempts VALUES(?,?)", (run_id, json.dumps(row)))
+            self._event("reserved", row)
+            return row
+
+    def authorize_holdout(self, record):
+        """Add a narrower stage approval, never rewrite the initial authorization or budget."""
+        self.audit()
+        from circuitpilot.task9_protocol import CANONICAL_CORNER_ORDER
+        from circuitpilot.task9_9_calibration_fixtures import fixture_cases
+        rows = self.rows()
+        fixtures = [r for r in rows if r["item"]["cohort"] == "fixture_calibration" and r["retry_of"] is None]
+        expected = {c["id"]: c["expected_event"] for c in fixture_cases()}
+        fixture_ok = len(fixtures) == 18 and all(r["state"] == "finished" and
+            r["event"] == expected.get(r["item"]["candidate_id"]) and
+            r["receipt"]["action"]["session"] == "continue" for r in fixtures)
+        calibration = [r for r in rows if r["item"]["cohort"] == "ota_calibration" and r["retry_of"] is None]
+        valid = [r for r in calibration if r["state"] == "finished" and r["event"] in {"valid_pass", "valid_hard_fail"}]
+        cells = {(r["item"]["corner_id"], r["item"]["analysis"]) for r in valid}
+        complete = any(sum(r["item"]["evaluation_id"] == key for r in valid) == 45 for key in {r["item"]["evaluation_id"] for r in valid})
+        links = [l for l in self.links() if l["item"]["cohort"] == "ota_calibration"]
+        cells_required = {(c,a) for c in CANONICAL_CORNER_ORDER for a in ("op", "ac", "transient")}
+        if (self._meta()["state"] != "active" or not fixture_ok or cells != cells_required or not complete
+                or len(calibration)+len(links) != 360 or self.summary()["unresolved_run_ids"]
+                or record.get("status") != "approved" or record.get("binding") != self.binding
+                or record.get("holdout_execution_authorized") is not True or not record.get("approval_record_id")
+                or record.get("seal_intact") is not True or record.get("seal_precedes_calibration_results") is not True
+                or not record.get("approved_item_hashes")):
+            raise ProtocolError("holdout stage approval/ledger-derived calibration coverage insufficient")
+        with self.transaction():
+            self._event("holdout_authorized", record)
+
+    def assert_launch_ready(self, row):
+        """Recheck elapsed wall budget after preparation and slow file-identity checks."""
+        self.audit()
+        meta = self._meta()
+        if meta["state"] != "active": raise ProtocolError("session halted during preparation")
+        current = next(r for r in self.rows() if r["run_id"] == row["run_id"])
+        if current["state"] != "reserved": raise ProtocolError("not a fresh reservation")
+        cohort = row["item"]["cohort"]
+        first = min(r["reserved_wall"] for r in self.rows() if r["item"]["cohort"] == cohort)
+        for start, cap in ((meta["started_wall"], self.budget["wall_seconds"]),
+                           (first, self.budget["cohorts"][cohort]["wall_seconds"])):
+            elapsed = self.wall_clock() - start
+            if elapsed < 0 or elapsed >= cap: raise ProtocolError("prelaunch wall/clock limit")
+
+    def _update(self, run_id, change, event):
+        row = json.loads(self.db.execute("SELECT payload FROM attempts WHERE run_id=?", (run_id,)).fetchone()[0])
+        row.update(change)
+        self.db.execute("UPDATE attempts SET payload=? WHERE run_id=?", (json.dumps(row), run_id))
+        self._event(event, row)
+        return row
+
+    def started(self, run_id, pid):
+        if type(pid) is not int or pid <= 0: raise ProtocolError("positive integer PID required")
+        with self.transaction():
+            row = next(r for r in self.rows() if r["run_id"] == run_id)
+            if row["state"] != "reserved": raise ProtocolError("duplicate start")
+            self._update(run_id, {"state": "started", "pid": pid, "start_confirmed": True}, "started")
+
+    def finish(self, run_id, *, started, elapsed, event, receipt):
+        if type(started) is not bool: raise ProtocolError("explicit start confirmation required")
+        elapsed = seconds(elapsed)
+        if not started and elapsed != 0: raise ProtocolError("confirmed unstarted cost must be zero")
+        with self.transaction():
+            row = next(r for r in self.rows() if r["run_id"] == run_id)
+            if row["state"] == "finished":
+                if (row["process_calls"], row["process_seconds"], row["event"], row["receipt"]) != (int(started), elapsed, event, receipt):
+                    raise ProtocolError("conflicting duplicate receipt")
+                return row
+            if row["start_confirmed"] and not started: raise ProtocolError("cannot erase confirmed start")
+            result = self._update(run_id, {"state": "finished", "start_confirmed": started,
+                 "process_calls": int(started), "process_seconds": elapsed, "event": event, "receipt": receipt}, "finished")
+            for limits, subset in [(self.budget, self.rows()), (self.budget["cohorts"][row["item"]["cohort"]],
+                                  [r for r in self.rows() if r["item"]["cohort"] == row["item"]["cohort"]])]:
+                if sum(r["process_seconds"] or 0 for r in subset) > limits["simulator_seconds"]:
+                    self._state("halt", "actual_runtime_over_cap_including_cleanup")
+            meta = self._meta()
+            for start, cap in [(meta["started_wall"], self.budget["wall_seconds"]),
+                   (min(r["reserved_wall"] for r in self.rows() if r["item"]["cohort"] == row["item"]["cohort"]),
+                    self.budget["cohorts"][row["item"]["cohort"]]["wall_seconds"])]:
+                wall_elapsed = self.wall_clock() - start
+                if wall_elapsed < 0 or wall_elapsed > cap: self._state("halt", "wall_cap_or_clock_anomaly")
+            return result
+
+    def not_run(self, item, *, parent_run_id, reason):
+        with self.transaction():
+            link = {"item": asdict(item), "status": "not_run", "reason": reason,
+                    "parent_run_id": parent_run_id, "process_calls": 0, "process_seconds": 0}
+            self.db.execute("INSERT INTO links(payload) VALUES(?)", (json.dumps(link),))
+            self._event("not_run", link)
+
+    def summary(self):
+        self.audit(); rows = self.rows()
+        known = [r for r in rows if r["state"] == "finished"]
+        unknown = [r["run_id"] for r in rows if r["state"] != "finished"]
+        meta = self._meta()
+        within = sum(r["process_seconds"] for r in known) <= self.budget["simulator_seconds"] and 0 <= self.wall_clock()-meta["started_wall"] <= self.budget["wall_seconds"]
+        for cohort, limits in self.budget["cohorts"].items():
+            subset = [r for r in rows if r["item"]["cohort"] == cohort]
+            if subset:
+                within &= sum(r["process_seconds"] or 0 for r in subset) <= limits["simulator_seconds"] and 0 <= self.wall_clock()-min(r["reserved_wall"] for r in subset) <= limits["wall_seconds"]
+        return {"session_state": meta["state"], "source_kind": self.source_kind,
+                "entered_evaluations": len({r["item"]["evaluation_id"] for r in rows}),
+                "attempts": len(rows), "confirmed_process_calls": sum(r["start_confirmed"] for r in rows),
+                "possible_unconfirmed_starts": sum(r["state"] != "finished" and not r["start_confirmed"] for r in rows),
+                "allocated_analysis_counts": {k: sum(analysis_charge(r["item"]["analysis"])[k] for r in rows) for k in ("op", "ac", "transient")},
+                "known_seconds_subtotal": sum(r["process_seconds"] for r in known),
+                "total_seconds": None if unknown else sum(r["process_seconds"] for r in known),
+                "unresolved_run_ids": unknown, "unresolved_reserved_seconds": sum(r["reserved_seconds"] for r in rows if r["state"] != "finished"),
+                "accounting_verified": not unknown, "budget_within_limits": bool(within), "budget_verified": not unknown and bool(within),
+                "linked_not_run": len(self.links()), "retry_attempts": sum(r["retry_of"] is not None for r in rows)}
+
+    def assert_source_kind(self, source_kind):
+        if source_kind != self.source_kind: raise ProtocolError("accounting source mismatch")
+
+    def verify_records(self, records, parameter_hash, candidate_hash):
+        self.audit()
+        if candidate_hash != self.binding["engine_candidate_hash"]:
+            raise ProtocolError("accounting engine component identity mismatch")
+        expected = {r["run_id"]: r for r in self.rows() if r["item"]["parameter_hash"] == parameter_hash}
+        if len(records) != len(expected) or {r["run_id"] for r in records} != set(expected):
+            raise ProtocolError("attempt omitted or duplicated from evaluator charges")
+        for record in records:
+            row = expected[record["run_id"]]
+            if row["state"] != "finished" or (record["process_calls"], record["process_seconds"]) != (row["process_calls"], row["process_seconds"]):
+                raise ProtocolError("unresolved or altered authoritative receipt")
+
+
+class RealBackend:
+    source_kind = "real_ngspice"
+
+    def __init__(self, executable: Path, expected_sha256: str, auth: dict, binding: dict):
+        check_authorization(auth, binding, self.source_kind)  # before touching executable / starting anything
+        self.executable, self.expected_hash = Path(executable), expected_sha256
+        self.auth, self.binding = auth, binding
+
+    def start(self, directory):
+        check_authorization(self.auth, self.binding, self.source_kind)
+        if sha256(self.executable.read_bytes()).hexdigest() != self.expected_hash:
+            raise ProtocolError("executable identity changed")
+        # Logs are closed by the parent immediately; child retains inherited file handles.
+        with (directory / "console.log").open("xb") as log:
+            return subprocess.Popen([str(self.executable), "-b", "-o", "ngspice.log", "circuit.cir"],
+                                    cwd=directory, stdout=log, stderr=subprocess.STDOUT)
+
+
+class Session:
+    def __init__(self, ledger: Ledger, backend, *, prepare: Callable, parse: Callable,
+                 verify_identity: Callable, monotonic=time.perf_counter):
+        if backend.source_kind != ledger.source_kind: raise ProtocolError("backend/ledger kind mismatch")
+        if backend.source_kind == "real_ngspice" and (backend.auth != ledger.auth or backend.binding != ledger.binding):
+            raise ProtocolError("backend and ledger authorizations must match")
+        self.ledger, self.backend = ledger, backend
+        self.prepare, self.parse, self.verify_identity, self.clock = prepare, parse, verify_identity, monotonic
+
+    def execute(self, item, *, retry_of=None, retry_approval=None):
+        check_authorization(self.ledger.auth, self.ledger.binding, self.backend.source_kind)
+        try:
+            if self.verify_identity() is not True: raise ProtocolError("identity check must explicitly pass")
+            row = self.ledger.reserve(item, retry_of=retry_of, retry_approval=retry_approval)
+        except Exception:
+            self.ledger.halt("prestart_identity_authorization_budget_or_recovery_error")
+            raise
+        directory, process = Path(row["directory"]), None
+        start, started = None, False
+        phase = "prepare"
+        try:
+            self.prepare(item, directory)
+            phase = "identity"
+            if self.verify_identity() is not True: raise ProtocolError("identity changed during preparation")
+            phase = "budget"
+            self.ledger.assert_launch_ready(row)
+            phase = "start"
+            start = self.clock()
+            process = self.backend.start(directory)
+            started = True
+            phase = "running"
+            self.ledger.started(row["run_id"], process.pid)
+            returncode = process.wait(timeout=self.ledger.budget["timeout_seconds"])
+            if type(returncode) is not int: raise ProtocolError("exit must be confirmed")
+        except BaseException as original:
+            cleanup = cleanup_started_process(process) if process is not None else {"confirmed_terminated": False}
+            # start() raising is not proof that it never launched: backend must explicitly attest.
+            not_started = start is None or process is None and getattr(original, "confirmed_not_started", False) is True
+            confirmed = cleanup.get("confirmed_terminated") is True or not_started
+            elapsed = 0.0 if not_started else self.clock() - start if confirmed and start is not None else None
+            event = ("timeout" if isinstance(original, subprocess.TimeoutExpired) else
+                     "host_io" if getattr(original, "temporary_host_io", False) else
+                     "identity_error" if phase == "identity" else "budget_exhausted" if phase == "budget" else
+                     "integrity_error" if phase == "prepare" else "simulation_error")
+            record = {"exception": exception_record(original), "cleanup": cleanup, "event": event,
+                      "start_confirmed": started, "elapsed_seconds": elapsed}
+            secondary_errors = []
+            try:
+                with (directory / "lifecycle.json").open("x", encoding="utf-8") as handle:
+                    json.dump(record, handle, indent=2); handle.flush(); os.fsync(handle.fileno())
+            except BaseException as secondary:
+                secondary_errors.append(repr(secondary))
+                if hasattr(original, "add_note"): original.add_note(f"secondary accounting/evidence failure: {secondary!r}")
+            try:
+                if confirmed:
+                    self.ledger.finish(row["run_id"], started=not not_started, elapsed=elapsed, event=event, receipt=record)
+            except BaseException as secondary:
+                secondary_errors.append(repr(secondary))
+                if hasattr(original, "add_note"): original.add_note(f"secondary ledger failure: {secondary!r}")
+            try:
+                known_receipt = confirmed and not secondary_errors
+                review = known_receipt and event in {"host_io", "simulation_error", "timeout"}
+                self.ledger.halt(event if known_receipt else "cost_unknown", "await_review" if review else "halt")
+            except BaseException as secondary:
+                if hasattr(original, "add_note"): original.add_note(f"secondary halt failure: {secondary!r}")
+            raise
+        elapsed = self.clock() - start  # includes PID recording and wait, never capped at timeout
+        try:
+            result = self.parse(item, directory, row["run_id"], returncode)
+            if result.get("event") == "model_invalid":
+                gates = dict(result.get("local_gates", {}))
+                gates["terminated"] = True
+                gates["costs_verified"] = all(r["state"] == "finished" for r in self.ledger.rows() if r["run_id"] != row["run_id"])
+                gates["budget_available"] = all(
+                    sum(r["process_seconds"] or 0 for r in self.ledger.rows() if group == "global" or r["item"]["cohort"] == item.cohort) + elapsed <= limits["simulator_seconds"]
+                    for group, limits in [("global", self.ledger.budget), (item.cohort, self.ledger.budget["cohorts"][item.cohort])])
+                gates["remaining_cases_preregistered"] = self.backend.source_kind == "synthetic_mock" or digest(asdict(item)) in self.ledger.auth.get("approved_item_hashes", [])
+                if self.ledger.auth.get("allow_local_model_rejection") is not True: gates["systemic_clearance_bound"] = False
+                result["local_gates"] = gates
+            action = decide(item.policy, result["event"], result.get("local_gates"))
+        except BaseException as exc:
+            result = {"event": "parse_error", "exception": exception_record(exc)}
+            action = decide(item.policy, "parse_error")
+        if "parsed_stage" in result:
+            result["parsed_stage"].update(process_calls=1, process_seconds=elapsed)
+        receipt = {"process_status": "success" if returncode == 0 else "exit_error", "returncode": returncode,
+                   "measurement": result, "action": asdict(action)}
+        # A parser cannot conceal a known nonzero exit.
+        if returncode != 0:
+            result["event"] = "simulation_error"; action = decide(item.policy, "simulation_error")
+            receipt["action"] = asdict(action)
+        result["measurement_status"] = ("valid" if result["event"] in {"valid_pass", "valid_hard_fail", "model_invalid"}
+                                          else "not_validated_after_process_error" if result["event"] in {"simulation_error", "timeout"}
+                                          else "unavailable" if result["event"] == "missing_evidence" else "invalid")
+        result["model_validity"] = "invalid" if result["event"] == "model_invalid" else "valid" if result["event"] in {"valid_pass", "valid_hard_fail"} else "unknown"
+        result.setdefault("evidence_issues", [])
+        self.ledger.finish(row["run_id"], started=True, elapsed=elapsed, event=result["event"], receipt=json_safe(receipt))
+        try:
+            with (directory / "receipt.json").open("x", encoding="utf-8") as handle:
+                json.dump(json_safe(receipt), handle, sort_keys=True, indent=2, allow_nan=False)
+                handle.flush(); os.fsync(handle.fileno())
+        except BaseException:
+            self.ledger.halt("receipt_evidence_persistence_failure")
+            raise
+        if action.session != "continue": self.ledger.halt(result["event"], action.session)
+        return {"run_id": row["run_id"], "item": asdict(item), "measurement": result, "action": asdict(action)}
+
+    def run(self, items: list[Item]):
+        """Fixed suite, no generation/search, no automatic retries or mode changes."""
+        identities = {}
+        keys = set()
+        try:
+            for item in items:
+                identity = (item.candidate_id, item.parameter_hash, item.cohort, item.policy)
+                if identities.setdefault(item.evaluation_id, identity) != identity:
+                    raise ProtocolError("evaluation_id must bind one candidate, purpose and mode")
+                key = (item.evaluation_id, item.corner_id, item.analysis)
+                if key in keys: raise ProtocolError("duplicate scheduled analysis")
+                keys.add(key)
+        except ProtocolError:
+            self.ledger.halt("schedule_identity_error")
+            raise
+        rejected, results, global_parent = {}, [], None
+        for index, item in enumerate(items):
+            if global_parent is not None or item.evaluation_id in rejected:
+                parent, reason = (global_parent, "global_stop") if global_parent else rejected[item.evaluation_id]
+                self.ledger.not_run(item, parent_run_id=parent, reason=reason)
+                continue
+            try:
+                result = self.execute(item)
+            except BaseException:
+                rows = self.ledger.rows()
+                parent = rows[-1]["run_id"] if rows and rows[-1]["item"] == asdict(item) else None
+                if parent is None: self.ledger.not_run(item, parent_run_id=None, reason="prestart_global_stop")
+                for remaining in items[index + 1:]:
+                    self.ledger.not_run(remaining, parent_run_id=parent, reason="global_stop")
+                raise
+            results.append(result)
+            if result["action"]["candidate"] == "stop":
+                rejected[item.evaluation_id] = (result["run_id"], result["measurement"]["event"])
+            if result["action"]["session"] != "continue" or self.ledger._meta()["state"] != "active":
+                global_parent = result["run_id"]
+        return {"results": results, "accounting": self.ledger.summary(), "skips": self.ledger.links()}

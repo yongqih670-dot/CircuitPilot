@@ -4,6 +4,7 @@ No optimizer or formal-witness entry. Old DevelopmentRunner is not instantiated.
 """
 from __future__ import annotations
 
+from dataclasses import asdict
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -17,8 +18,9 @@ from circuitpilot.task9_9_development_runner import load_experiment_config_froze
 from circuitpilot.task9_9_evidence import FILE_ROLES, StageAttemptError, generate_candidate_netlist, parse_stage_directory
 from circuitpilot.task9_9_evaluator import evaluate_stage
 from circuitpilot.task9_9_spec import canonical_parameters, digest, load_requirements
+from circuitpilot.task9_9_calibration_resolution import resolve, key
 
-VERSION = "task9_9_fixed_calibration_entry_v1"
+VERSION = "task9_9_fixed_calibration_entry_v2"
 
 
 def fixed_schedule(samples, *, session_id, purpose, final_benchmark_hash):
@@ -115,6 +117,11 @@ class MeasurementAdapter:
 
 def coverage(results, items, links):
     """Engineering coverage only. Not a feasible fraction or a witness certificate."""
+    planned_keys = {key(asdict(i)) for i in items}
+    results = [r for r in results if key(r["item"]) in planned_keys]
+    links = [r for r in links if key(r["item"]) in planned_keys]
+    selection = resolve(results, links)
+    results, links = selection["measurements"], selection["links"]
     valid = {(r["item"]["corner_id"], r["item"]["analysis"]) for r in results
              if r["measurement"]["event"] in {"valid_pass", "valid_hard_fail"}}
     by_evaluation = {}
@@ -123,17 +130,21 @@ def coverage(results, items, links):
                       all(r["measurement"]["event"] in {"valid_pass", "valid_hard_fail"} for r in rows)]
     required = {(c, a) for c in CANONICAL_CORNER_ORDER for a in ("op", "ac", "transient")}
     blocked = any(r["action"]["session"] != "continue" for r in results)
-    accounted = len(results) + len(links) == len(items)
+    accounted = ({key(r["item"]) for r in results+links} == {key(asdict(i)) for i in items})
     enough = valid == required and bool(complete_valid) and not blocked and accounted
     return {"engineering_coverage_status": "sufficient" if enough else "insufficient",
             "complete_model_valid_full_evaluations": complete_valid, "valid_corner_analysis_cells": len(valid),
             "required_cells": 45, "all_planned_steps_accounted": accounted,
+            "attempt_count": selection["attempt_count"], "resolved_analysis_count": len(results),
+            "recovered_attempt_ids": selection["recovered_attempt_ids"], "resolution_version": selection["version"],
             "OTA_positive_ratio_required": False, "formal_validation_ready": False,
             "task10_authorized": False, "exact_violation_created_by_adapter": False}
 
 
 def evaluation_closeout(results, items, links):
     """Separate purpose acceptance from physical/evaluation/coverage states; no exact fill."""
+    selection = resolve(results, links)
+    results, links = selection["measurements"], selection["links"]
     closeouts = []
     for evaluation_id in dict.fromkeys(i.evaluation_id for i in items):
         planned = [i for i in items if i.evaluation_id == evaluation_id]
@@ -150,7 +161,8 @@ def evaluation_closeout(results, items, links):
         if valid and policy.purpose != "fixture_calibration":
             physical = "measured_infeasible" if "valid_hard_fail" in events else "feasible" if complete else "undetermined"
         acceptance = "pending"
-        if policy.target_type == "ordinary_calibration": acceptance = "valid_measurement" if complete else "model_rejected" if events == ["model_invalid"] and measured[0]["action"]["session"] == "continue" else "partial_or_blocked"
+        model_rejected = any(r["measurement"]["event"] == "model_invalid" and r["action"]["session"] == "continue" for r in measured)
+        if policy.target_type == "ordinary_calibration": acceptance = "valid_measurement" if complete else "model_rejected" if model_rejected else "partial_or_blocked"
         elif policy.target_type == "negative_control": acceptance = "check_pass" if measured and measured[0]["action"]["acceptance"] == "check_pass" else "check_fail_or_unrun"
         elif policy.target_type == "measurement_control": acceptance = "check_pass" if complete else "check_fail_or_unrun"
         elif policy.target_type == "required_positive": acceptance = "check_pass" if complete and all(e == "valid_pass" for e in events) else "check_fail_or_unrun"
