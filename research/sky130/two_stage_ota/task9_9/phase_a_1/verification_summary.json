@@ -1,0 +1,48 @@
+{
+  "schema_version": "task9_9_phase_a_1_no_simulation_verification_v1",
+  "candidate_benchmark_hash": "1cab0f37d40fbcdbfa4c4ccb6ce7d3ce433843afe5989378f6ceea54930dbff9",
+  "parent_commit": "962e8b6ab8948d2557dc7050e151d39e85541a53",
+  "parent_candidate_benchmark_hash": "63530d171928329753f49a86aca57876e19afdf03d09c106a7fb4f3b2d03b77d",
+  "tests": {
+    "phase_a_92_rerun": {
+      "errors": 0,
+      "tests": 92,
+      "failures": 0,
+      "sha256": "e675ba9c2a0d14125a2ef48fa8eb8b4b35c39b545cca4831b6933fcf02d3fc7c"
+    },
+    "a1_regression": {
+      "errors": 0,
+      "tests": 102,
+      "failures": 0,
+      "sha256": "78a6d53c3d4bbd464214df69edb5c1e4f1e40283909f556539e185eec6bfa7d5"
+    }
+  },
+  "total_passed": 194,
+  "protected_historical_files_verified": 1369,
+  "original_phase_a_records_verified": 19,
+  "original_phase_a_test_record_sha256": "706f8675b87ee4ca5b0aa49dd66cae9f374c486e7450de696b33bdc3e08feb1a",
+  "archive_sha256": "22833157676ce72e89005220853e2e6b526362289b8c734e110532f3c60f5c6d",
+  "archive_members_verified": 4018,
+  "benchmark_v2_hash_unchanged": "8f622a92370e33ea6f608d7a31077096b8188b868dc070cebbf3ce67f9059708",
+  "archived_v2_pass_corners": 12,
+  "archived_performance_pass_corners": 15,
+  "archived_op_model_range_device_records": 105,
+  "new_performance_measurements": false,
+  "real_ngspice_starts": 0,
+  "fake_process_unit_tests_only": true,
+  "development_budget_approved": false,
+  "development_plan_file_sha256": "69e87a142e69fae28068fc36b0fbe0cda1a41d13573d43cfba94f7f030b29c1b",
+  "development_plan_hash": "b72a36afabed25fc2c9414475f474f863ea22de3b234a4ff16249922fb938d36",
+  "formal_validation_approved": false,
+  "final_experimental_benchmark_hash": null,
+  "github_push_performed": false,
+  "task10_gate": "BLOCKED",
+  "readiness": "ready_to_request_separate_unchanged_development_budget_approval",
+  "real_environment_validation": "unverified_until_separate_development_authorization",
+  "test_iteration_notes": [
+    "Initial fake-suite development exposed an incorrect archived parameter JSON hash convention; fixed to canonical compact JSON; no historical data changed.",
+    "An intermediate 95-pass run had one teardown-only SQLite thread ownership error; its XML is preserved as a1_regression_trial_1.xml; fixture cleanup fixed.",
+    "The final 194 tests pass with the same active candidate identity; original Phase A XML remains untouched."
+  ],
+  "local_commit_locator": "git log -1 --format=%H -- research/sky130/two_stage_ota/task9_9/phase_a_1"
+}

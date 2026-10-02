@@ -8,6 +8,7 @@ import re
 from typing import Any, Mapping
 
 from circuitpilot.task9_protocol import CANONICAL_CORNER_ORDER, CORNER_BY_ID
+from circuitpilot.task9_9_accounting import AccountingAuthority, validate_records
 from circuitpilot.task9_9_model_validity import (
     EvidenceProblem, bias_evidence, finite, transient_range_evidence,
 )
@@ -55,7 +56,15 @@ def evaluate_stage(stage: Mapping[str, Any], *, corner_id: str, kind: str,
     checks: dict[str, Any] = {}
     result: dict[str, Any] = {"stage": kind, "evaluation_status": "valid", "checks": checks,
                               "process_status": stage.get("process_status"),
-                              "measurement_status": "valid", "constraints": {}, "diagnostics": {}, "errors": []}
+                              "measurement_status": "valid", "constraints": {}, "diagnostics": {}, "errors": [],
+                              "evidence_issues": list(stage.get("evidence_issues", []))}
+    for name in spec["evaluation_validity_conditions"]["required_artifact_roles"][kind]:
+        artifact = stage.get("artifacts", {}).get(name)
+        if not artifact or not artifact.get("content") or not artifact.get("sha256"):
+            result["evidence_issues"].append({"status": "missing_evidence", "rule": "required_evidence_hashes_present", "message": f"missing/empty {name}"})
+        elif (sha256(_bytes(artifact["content"])).hexdigest() != artifact["sha256"]
+                or artifact.get("run_id") != stage.get("run_id")):
+            result["evidence_issues"].append({"status": "measurement_invalid", "rule": "evidence_content_hashes_match", "message": f"changed/stale {name}"})
     try:
         if stage.get("process_status") != "success" or stage.get("returncode") != 0:
             raise EvidenceProblem("simulation_error", "simulator_process_and_entire_log", "failed/timeout process")
@@ -64,6 +73,11 @@ def evaluate_stage(stage: Mapping[str, Any], *, corner_id: str, kind: str,
         if re.search(spec["simulation_error_conditions"]["log_error_regex"], log):
             raise EvidenceProblem("simulation_error", "simulator_process_and_entire_log", "error in complete log")
         checks["simulator_process_and_entire_log"] = True
+        if stage.get("parser_failure"):
+            failure = stage["parser_failure"]
+            raise EvidenceProblem(failure["status"], failure["rule"], failure["message"])
+        if any(issue["status"] == "missing_evidence" for issue in result["evidence_issues"]):
+            raise EvidenceProblem("missing_evidence", "required_evidence_hashes_present", "successful process lacks required evidence")
         _check_artifacts(stage, kind)
         for key in ("required_evidence_hashes_present", "evidence_content_hashes_match", "fresh_output_provenance"):
             checks[key] = True
@@ -137,7 +151,7 @@ def evaluate_stage(stage: Mapping[str, Any], *, corner_id: str, kind: str,
         if exc.rule not in load_checklist()["checks"]:
             raise RuntimeError(f"unregistered rejection rule: {exc.rule}") from exc
         result["evaluation_status"] = exc.status
-        result["measurement_status"] = "invalid"
+        result["measurement_status"] = stage.get("measurement_status") if stage.get("parser_failure") else "invalid"
         checks[exc.rule] = False
         result["errors"].append({"rule_id": exc.rule, "message": str(exc)})
         # Partial numeric observations remain diagnostics; no invalid stage
@@ -147,7 +161,7 @@ def evaluate_stage(stage: Mapping[str, Any], *, corner_id: str, kind: str,
     return result
 
 
-def evaluate_candidate(bundle: Mapping[str, Any]) -> dict[str, Any]:
+def evaluate_candidate(bundle: Mapping[str, Any], *, accounting_authority: AccountingAuthority | None = None) -> dict[str, Any]:
     """Three orthogonal statuses; exact violation exists only for valid Full."""
     spec = load_requirements()
     result: dict[str, Any] = {"benchmark_version": VERSION, "candidate_benchmark_hash": candidate_identity_hash(), **semantic_hashes(),
@@ -171,6 +185,13 @@ def evaluate_candidate(bundle: Mapping[str, Any]) -> dict[str, Any]:
             or bundle.get("source_kind") not in spec["configuration"]["source_kinds"]):
         result["candidate_errors"].append({"rule_id": "configuration_valid", "message": "unknown evidence tier/source"})
     incoming = bundle.get("corners", [])
+    # Validate *all* charges before returning any physical/evaluation result.
+    # Retries/failed superseded attempts remain separately billable, not scores.
+    charge_records = [stage for row in incoming for stage in row.get("stages", {}).values()]
+    charge_records.extend(bundle.get("additional_attempts", []))
+    result["process_calls"], result["accumulated_ngspice_seconds"] = validate_records(
+        charge_records, source_kind=bundle.get("source_kind"), parameter_hash=result["parameter_hash"],
+        candidate_hash=result["candidate_benchmark_hash"], authority=accounting_authority)
     by_id = {row.get("corner_id"): row for row in incoming}
     if len(by_id) != len(incoming) or not set(by_id) <= set(CANONICAL_CORNER_ORDER):
         result["candidate_errors"].append({"rule_id": "process_corner_identity_valid", "message": "duplicate/unknown corner"})
@@ -198,8 +219,6 @@ def evaluate_candidate(bundle: Mapping[str, Any]) -> dict[str, Any]:
                 missing_stages.append({"corner_id": corner_id, "stage": kind})
                 continue
             stage = stages[kind]
-            result["process_calls"] += int(stage.get("process_calls", 1))
-            result["accumulated_ngspice_seconds"] += float(stage.get("process_seconds", 0.0))
             measured = evaluate_stage(stage, corner_id=corner_id, kind=kind, parameter_hash=result["parameter_hash"])
             corner_result["stages"][kind] = measured
             stage_statuses.append(measured["evaluation_status"])

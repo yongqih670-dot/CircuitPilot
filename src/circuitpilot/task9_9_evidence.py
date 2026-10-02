@@ -24,8 +24,9 @@ from circuitpilot.task9_9_model_validity import EvidenceProblem, finite
 from circuitpilot.task9_9_spec import canonical_parameters, digest, expected_identity, load_requirements
 from circuitpilot.task9_9_spec import ROOT
 from circuitpilot.task7_protocol import TASK7_COMPONENT_HASHES, task7_component_hashes
+from circuitpilot.task9_9_accounting import seconds
 
-PARSER_VERSION = "task9_9_parser_v1"
+PARSER_VERSION = "task9_9_parser_a1_v2"
 NODES = tuple(load_requirements()["evaluation_validity_conditions"]["required_node_fields"])
 MODEL_FIELDS = ("vgs", "vds", "vth", "vdsat", "id", "gm", "gds")
 FILE_ROLES = {
@@ -108,6 +109,20 @@ def seal_stage(stage: dict[str, Any]) -> dict[str, Any]:
     return stage
 
 
+class StageAttemptError(EvidenceProblem):
+    """Typed parser failure carrying the unscored, charged attempt and raw bytes."""
+
+    def __init__(self, problem: EvidenceProblem, attempt: dict[str, Any]):
+        super().__init__(problem.status, problem.rule, str(problem))
+        self.attempt = attempt
+        attempt["parser_failure"] = {"status": problem.status, "rule": problem.rule, "message": str(problem)}
+        attempt["measurement_status"] = "unavailable" if not any(
+            name in attempt["artifacts"] for name in FILE_ROLES[attempt["stage"]]) else "partial_invalid"
+        issue = {"status": problem.status, "rule": problem.rule, "message": str(problem)}
+        if problem.status != "simulation_error" and issue not in attempt["evidence_issues"]:
+            attempt["evidence_issues"].append(issue)
+
+
 def parse_stage_directory(directory: Path, *, kind: str, corner_id: str, parameters: Mapping[str, float],
                           base_config: Any, run_id: str, expected_file_hashes: Mapping[str, str],
                           process_status: str, returncode: int | None, process_seconds: float) -> dict[str, Any]:
@@ -117,24 +132,69 @@ def parse_stage_directory(directory: Path, *, kind: str, corner_id: str, paramet
     parsing are runner requirements. No prior output can be accepted by falling
     back to another path. File/manifest mismatches fail before metric use.
     """
-    spec = load_requirements()
+    # Invalid charges are protocol errors, not missing data or simulator errors.
+    process_seconds = seconds(process_seconds)
     stage = {"stage": kind, "corner_id": corner_id, "process_corner": CORNER_BY_ID[corner_id].process_corner,
         "identity": expected_identity(), "parameter_hash": digest(canonical_parameters(parameters)),
         "run_id": run_id, "parser_version": PARSER_VERSION, "process_status": process_status,
         "returncode": returncode, "process_calls": 1, "process_seconds": process_seconds,
-        "metrics": {}, "statuses": {}, "nodes": {}, "devices": {}, "trace": {}, "artifacts": {}}
+        "metrics": {}, "statuses": {}, "nodes": {}, "devices": {}, "trace": {}, "artifacts": {},
+        "evidence_issues": []}
+    try:
+        return _parse_directory(directory, stage, kind=kind, corner_id=corner_id, parameters=parameters,
+            base_config=base_config, expected_file_hashes=expected_file_hashes,
+            process_status=process_status, returncode=returncode)
+    except EvidenceProblem as exc:
+        raise StageAttemptError(exc, stage) from exc
+    except (OSError, UnicodeError, ValueError, KeyError, IndexError) as exc:
+        raise StageAttemptError(EvidenceProblem("measurement_invalid", "required_physical_fields_present",
+            f"raw evidence parsing failed: {exc}"), stage) from exc
+
+
+def _parse_directory(directory: Path, stage: dict[str, Any], *, kind: str, corner_id: str,
+                     parameters: Mapping[str, float], base_config: Any,
+                     expected_file_hashes: Mapping[str, str], process_status: str,
+                     returncode: int | None) -> dict[str, Any]:
+    spec = load_requirements()
+    run_id = stage["run_id"]
     files = {"netlist": "circuit.cir", "log": "ngspice.log", **FILE_ROLES[kind]}
     for role, name in files.items():
         path = directory / name
-        if not path.is_file() or not path.stat().st_size or name not in expected_file_hashes:
-            raise EvidenceProblem("missing_evidence", "required_evidence_hashes_present", f"missing required raw file/hash: {name}")
-        content = path.read_bytes()
-        if sha256(content).hexdigest() != expected_file_hashes[name]:
-            raise EvidenceProblem("measurement_invalid", "evidence_content_hashes_match", f"changed/stale {name}")
-        stage["artifacts"][role] = {"content": content, "sha256": expected_file_hashes[name], "run_id": run_id}
-    log = stage["artifacts"]["log"]["content"].decode("utf-8", errors="replace")
+        try:
+            content = path.read_bytes() if path.is_file() else b""
+            actual_hash = sha256(content).hexdigest()
+            if path.is_file():
+                stage["artifacts"][role] = {"content": content, "sha256": actual_hash, "run_id": run_id}
+            if not content or name not in expected_file_hashes:
+                stage["evidence_issues"].append({"status": "missing_evidence", "rule": "required_evidence_hashes_present",
+                    "message": f"missing/empty required raw file/hash: {name}"})
+            elif actual_hash != expected_file_hashes[name]:
+                stage["evidence_issues"].append({"status": "measurement_invalid", "rule": "evidence_content_hashes_match",
+                    "message": f"changed/stale {name}"})
+        except OSError as exc:
+            stage["evidence_issues"].append({"status": "missing_evidence", "rule": "required_evidence_hashes_present",
+                "message": f"unreadable {name}: {exc}"})
+    log = stage["artifacts"].get("log", {}).get("content", b"").decode("utf-8", errors="replace")
+    # Structural audit is safe even for a failed process. Never infer physical
+    # quantities, but retain damaged columns/nonfinite exports as extra issues.
+    node_columns = [f"v({node})" for node in NODES] + ["i(VDD)"]
+    formats = {"op": {"data": (node_columns, None), "device": (model_columns(base_config), None)},
+        "ac": {"data": (["vdb(vout)", "180/pi*vp(vout)"], "frequency"),
+               "bias_nodes": (node_columns, None), "bias_device": (model_columns(base_config), None)},
+        "transient": {"data": (["v(command)", "v(vout)"], "time"), "terminal_trace": (node_columns, "time")}}
+    for role, (columns, scale) in formats[kind].items():
+        if stage["artifacts"].get(role, {}).get("content"):
+            try:
+                read_table(directory / FILE_ROLES[kind][role], columns, expected_scale=scale)
+            except EvidenceProblem as exc:
+                stage["evidence_issues"].append({"status": exc.status, "rule": exc.rule, "message": str(exc)})
+            except (OSError, UnicodeError, ValueError) as exc:
+                stage["evidence_issues"].append({"status": "measurement_invalid", "rule": "required_physical_fields_present", "message": str(exc)})
     if process_status != "success" or returncode != 0 or re.search(spec["simulation_error_conditions"]["log_error_regex"], log):
         raise EvidenceProblem("simulation_error", "simulator_process_and_entire_log", "process/log error")
+    if stage["evidence_issues"]:
+        issue = next((row for row in stage["evidence_issues"] if row["status"] == "missing_evidence"), stage["evidence_issues"][0])
+        raise EvidenceProblem(issue["status"], issue["rule"], issue["message"])
     temperatures = re.findall(r"Doing analysis at TEMP\s*=\s*([-+0-9.eE]+)", log)
     if not temperatures:
         raise EvidenceProblem("missing_evidence", "temperature_applied_correctly", "TEMP absent")

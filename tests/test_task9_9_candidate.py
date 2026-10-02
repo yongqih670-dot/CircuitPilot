@@ -264,9 +264,13 @@ def test_first_proven_failure_uses_actual_execution_order():
 
 
 def test_candidate_cannot_self_approve_an_experimental_witness():
+    from circuitpilot.task9_9_accounting import AccountingProtocolError
     evidence = bundle(full=True)
     evidence.update(source_kind="real_ngspice", data_tier="future_witness_full",
                     final_benchmark_hash="0"*64, freeze_approval_id="claimed_flag")
+    with pytest.raises(AccountingProtocolError, match="persistent ledger"):
+        evaluate_candidate(evidence)
+    evidence["source_kind"] = "synthetic"
     result = evaluate_candidate(evidence)
     assert result["witness_eligible"] is False
     assert result["witness_blocker"] == "implementation_candidate_is_not_a_final_approved_frozen_benchmark"

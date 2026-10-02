@@ -17,6 +17,7 @@ from circuitpilot.task9_protocol import CANONICAL_CORNER_ORDER
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_DIRECTORY = ROOT / "research/sky130/two_stage_ota/task9_9"
+IDENTITY_DIRECTORY = SPEC_DIRECTORY / "phase_a_1"
 VERSION = "candidate_v3_task9_9_phase_a_v1"
 STAGES = ("op", "ac", "transient")
 
@@ -47,14 +48,17 @@ def load_checklist(directory: Path = SPEC_DIRECTORY) -> dict[str, Any]:
 @lru_cache(maxsize=1)
 def semantic_hashes() -> dict[str, str]:
     spec = load_requirements()
+    controls = json.loads((IDENTITY_DIRECTORY / "control_semantics.json").read_text(encoding="utf-8"))
     return {
         "requirements_hash": digest(spec),
         "validity_rules_hash": digest({"checklist": load_checklist(),
             "validity": spec["evaluation_validity_conditions"],
             "model": spec["model_validity_conditions"],
-            "errors": spec["simulation_error_conditions"], "configuration": spec["configuration"]}),
+            "errors": spec["simulation_error_conditions"], "configuration": spec["configuration"],
+            "a1_failure_and_accounting_contract": controls["failure_and_accounting"]}),
         "fitness_semantics_hash": digest(spec["fitness_semantics"]),
-        "partial_feedback_hash": digest(spec["partial_feedback_semantics"]),
+        "partial_feedback_hash": digest({"physical_feedback_unchanged": spec["partial_feedback_semantics"],
+            "a1_mode_binding": controls["mode_binding"]}),
     }
 
 
@@ -87,7 +91,7 @@ def expected_identity() -> dict[str, Any]:
 
 @lru_cache(maxsize=1)
 def candidate_identity_hash() -> str:
-    manifest = yaml.safe_load((SPEC_DIRECTORY / "benchmark_v3_candidate.yaml").read_text(encoding="utf-8"))
+    manifest = yaml.safe_load((IDENTITY_DIRECTORY / "benchmark_v3_candidate.yaml").read_text(encoding="utf-8"))
     definition = {key: value for key, value in manifest.items() if key not in {
         "candidate_benchmark_hash", "development_plan_hash", "formal_validation_plan_hash", "budget_arithmetic"}}
     if digest(definition) != manifest.get("candidate_benchmark_hash"):

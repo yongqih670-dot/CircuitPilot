@@ -21,16 +21,28 @@ class CandidateV3DifferentialEvolution(DifferentialEvolutionOptimizer):
 
     This separate adapter is deliberately not registered with the historical
     factory. It consumes evaluator results via tell_evaluation(), never an
-    approximate scalar. Complete parent/trial pairs use ExactFitnessComparator;
-    any partial pair uses the explicitly versioned PartialSearchComparator.
+    approximate scalar. One instance/checkpoint is bound to one feedback mode.
+    The planned rand1bin path defaults to hierarchical and rejects Full input.
+    Full-only pair dispatch is not a general mixed-feedback ordering solution.
     """
 
-    STATE_SCHEMA_VERSION = "task9_9_structured_de_v1"
+    STATE_SCHEMA_VERSION = "task9_9_structured_de_mode_bound_a1_v2"
+
+    def __init__(self, config: Any, seed_context: Any, *, feedback_mode: str = "hierarchical") -> None:
+        if feedback_mode not in ("full", "hierarchical"):
+            raise ValueError("feedback_mode must be full or hierarchical")
+        super().__init__(config, seed_context)
+        self._feedback_mode = feedback_mode
+
+    def _validate_mode(self, result: Mapping[str, Any]) -> None:
+        if result.get("mode") != self._feedback_mode:
+            raise ResearchExperimentError("DE feedback mode differs from bound mode; mixed feedback forbidden")
 
     def tell(self, *args: Any, **kwargs: Any) -> None:
         raise ResearchExperimentError("candidate-v3 DE requires tell_evaluation; scalar tell is disabled")
 
     def tell_evaluation(self, parameters: Mapping[str, float], result: Mapping[str, Any]) -> None:
+        self._validate_mode(result)
         if self._pending is None or dict(parameters) != self._pending["candidate"]:
             raise ResearchExperimentError("evaluation does not match pending DE ask")
         if result.get("parameter_hash") != digest(canonical_parameters(parameters)):
@@ -90,6 +102,7 @@ class CandidateV3DifferentialEvolution(DifferentialEvolutionOptimizer):
 
     def save_state(self, path: str | Path) -> Path:
         return write_json_state(path, {"schema_version": self.STATE_SCHEMA_VERSION,
+            "feedback_mode": self._feedback_mode,
             "candidate_benchmark_hash": candidate_identity_hash(),
             "signature": state_signature(self._config), "semantic_hashes": semantic_hashes(),
             "rng_state": self._rng.bit_generator.state,
@@ -101,11 +114,17 @@ class CandidateV3DifferentialEvolution(DifferentialEvolutionOptimizer):
         state = read_json_state(path)
         if (state.get("schema_version") != self.STATE_SCHEMA_VERSION
                 or state.get("signature") != state_signature(self._config)
+                or state.get("feedback_mode") != self._feedback_mode
                 or state.get("candidate_benchmark_hash") != candidate_identity_hash()
                 or state.get("semantic_hashes") != semantic_hashes()):
             raise ResearchExperimentError("candidate-v3 DE checkpoint identity mismatch")
         for row in state["fitness"]:
+            self._validate_mode(row)
             compare_for_search(row, row)
+        for row in state["history"]:
+            self._validate_mode(row["evaluation"])
+        for row in state.get("generation_fitness") or []:
+            self._validate_mode(row)
         self._rng.bit_generator.state = state["rng_state"]
         for name in ("population", "vectors", "fitness", "generation", "target_index", "generation_vectors",
                      "generation_fitness", "pending", "history"):

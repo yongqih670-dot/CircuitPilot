@@ -33,9 +33,9 @@ def frozen():
     return load_experiment_config(ROOT / "research/sky130/two_stage_ota/task7_frozen.yaml")
 
 
-def optimizer(strategy="rand1bin"):
+def optimizer(strategy="rand1bin", feedback_mode="full"):
     config = replace(frozen(), method="de", optimizer_config={"population_size": 4, "mutation": .8, "recombination": .7, "strategy": strategy})
-    return CandidateV3DifferentialEvolution(config, initialize_seeds(9901))
+    return CandidateV3DifferentialEvolution(config, initialize_seeds(9901), feedback_mode=feedback_mode)
 
 
 def feedback(params, violation):
@@ -98,6 +98,12 @@ def test_partial_pair_uses_partial_comparator_without_coverage_precedence():
     partial["partial_feedback"]["violation_lower_bound"] = .1
     de.tell_evaluation(trial, partial)
     assert de._fitness[0]["coverage_status"] == "partial"
+    # This is Full-mode partial evidence, not a Hierarchical/Full mixture.
+    pending = de.ask()
+    mixed = feedback(pending, .1)
+    mixed["mode"] = "hierarchical"
+    with pytest.raises(Exception, match="mixed feedback forbidden"):
+        de.tell_evaluation(pending, mixed)
 
 
 def test_partial_comparator_antisymmetry_and_transitivity():

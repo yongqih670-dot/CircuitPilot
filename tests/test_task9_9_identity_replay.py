@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from circuitpilot.task9_9_replay import replay_development
-from circuitpilot.task9_9_spec import ROOT, SPEC_DIRECTORY, digest, load_checklist, semantic_hashes
+from circuitpilot.task9_9_spec import ROOT, SPEC_DIRECTORY, IDENTITY_DIRECTORY, digest, load_checklist, semantic_hashes
 
 
 @pytest.fixture(autouse=True)
@@ -38,8 +38,8 @@ def test_numeric_budgets_reconcile():
 
 def test_candidate_identity_matches_actual_code_and_semantics():
     sys.path.insert(0, str(ROOT / "scripts"))
-    from task9_9_phase_a import candidate_definition
-    manifest = yaml.safe_load((SPEC_DIRECTORY / "benchmark_v3_candidate.yaml").read_text(encoding="utf-8"))
+    from task9_9_phase_a_1 import candidate_definition
+    manifest = yaml.safe_load((IDENTITY_DIRECTORY / "benchmark_v3_candidate.yaml").read_text(encoding="utf-8"))
     assert manifest["candidate_benchmark_hash"] == digest(candidate_definition())
     for key,value in semantic_hashes().items(): assert manifest[key] == value
     assert manifest["final_experimental_benchmark_hash"] is None

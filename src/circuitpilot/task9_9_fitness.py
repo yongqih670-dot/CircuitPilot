@@ -73,6 +73,12 @@ class PartialSearchComparator:
 
 
 def compare_for_search(left: Mapping[str, Any], right: Mapping[str, Any]) -> int:
+    """Pair dispatch only; NOT a transitive total order across mixed modes.
+
+    Sorting mixed cohorts with this function is unsupported. The DE adapter
+    binds mode; a wholly hierarchical cohort uses PartialSearchComparator.
+    Full invalid/partial fallback also remains a heuristic, not exact truth.
+    """
     exact = ExactFitnessComparator()
     if exact.eligible(left) and exact.eligible(right):
         return exact.compare(left, right)

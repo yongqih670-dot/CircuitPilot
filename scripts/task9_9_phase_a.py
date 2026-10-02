@@ -67,6 +67,8 @@ def historical_lock() -> dict:
 
 
 def main() -> None:
+    if (SPEC_DIRECTORY / "benchmark_v3_candidate.yaml").exists():
+        raise RuntimeError("Phase A records are frozen; use task9_9_phase_a_1.py for additive repair artifacts")
     plans = validate_budgets()
     write_json("phase_a_history_integrity_lock.json", historical_lock())
     replay = replay_development()
