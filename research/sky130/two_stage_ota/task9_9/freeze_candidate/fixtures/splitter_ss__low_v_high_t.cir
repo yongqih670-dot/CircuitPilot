@@ -1,0 +1,29 @@
+* Task 9.7 revision 2: NFET current splitter; render placeholders before execution
+.option scale=1u reltol=1e-3 abstol=1e-12 vntol=1e-6
+.param mc_mm_switch=0 mc_pr_switch=0
+.include "models/invariant.spice"
+.include "models/nfet.corner.spice"
+.include "models/pfet.corner.spice"
+.temp 125
+VDD vdd 0 DC 1.6200000000000001
+VCLAMP1 vdd d1 DC 0.82000000000000006
+VCLAMP2 vdd d2 DC 0.82000000000000006
+VG1 g1 0 DC 0.9
+VG2 g2 0 DC 0.9
+VGT gtail 0 DC 0.9
+XM1 d1 g1 s1 0 sky130_fd_pr__nfet_01v8 W=7 L=0.6
+XM2 d2 g2 s2 0 sky130_fd_pr__nfet_01v8 W=7 L=0.6
+XMT td gtail 0 0 sky130_fd_pr__nfet_01v8 W=7 L=0.6
+VS1 s1 tail DC 0
+VS2 s2 tail DC 0
+VST tail td DC 0
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+op
+wrdata fixture_nodes.dat v(vdd) v(d1) v(d2) v(g1) v(g2) v(gtail) v(s1) v(s2) v(tail) v(td) i(VS1) i(VS2) i(VST)
+wrdata fixture_devices.dat @m.xm1.msky130_fd_pr__nfet_01v8[id] @m.xm1.msky130_fd_pr__nfet_01v8[vgs] @m.xm1.msky130_fd_pr__nfet_01v8[vds] @m.xm1.msky130_fd_pr__nfet_01v8[vth] @m.xm1.msky130_fd_pr__nfet_01v8[vdsat] @m.xm1.msky130_fd_pr__nfet_01v8[gm] @m.xm1.msky130_fd_pr__nfet_01v8[gds] @m.xm2.msky130_fd_pr__nfet_01v8[id] @m.xm2.msky130_fd_pr__nfet_01v8[vgs] @m.xm2.msky130_fd_pr__nfet_01v8[vds] @m.xm2.msky130_fd_pr__nfet_01v8[vth] @m.xm2.msky130_fd_pr__nfet_01v8[vdsat] @m.xm2.msky130_fd_pr__nfet_01v8[gm] @m.xm2.msky130_fd_pr__nfet_01v8[gds] @m.xmt.msky130_fd_pr__nfet_01v8[id] @m.xmt.msky130_fd_pr__nfet_01v8[vgs] @m.xmt.msky130_fd_pr__nfet_01v8[vds] @m.xmt.msky130_fd_pr__nfet_01v8[vth] @m.xmt.msky130_fd_pr__nfet_01v8[vdsat] @m.xmt.msky130_fd_pr__nfet_01v8[gm] @m.xmt.msky130_fd_pr__nfet_01v8[gds]
+quit
+.endc
+.end
