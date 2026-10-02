@@ -1,0 +1,689 @@
+{
+  "checks": {
+    "ac_bias_point_model_range_valid": true,
+    "ac_measurement_valid": true,
+    "evidence_content_hashes_match": true,
+    "fresh_output_provenance": true,
+    "model_coordinates_consistent": true,
+    "pdk_model_identity_valid": true,
+    "process_corner_identity_valid": true,
+    "required_evidence_hashes_present": true,
+    "required_physical_fields_present": true,
+    "simulator_process_and_entire_log": true,
+    "temperature_applied_correctly": true,
+    "vdd_applied_correctly": true
+  },
+  "constraints": {
+    "gain_min": 0.0,
+    "phase_margin_min": 0.0,
+    "ugf_min": 0.0
+  },
+  "diagnostics": {
+    "devices": {
+      "input_minus": {
+        "coordinates": {
+          "device_oriented_v": {
+            "vbs": -0.1929141503085926,
+            "vds": 0.6543441989038896,
+            "vgs": 0.7070858496914074
+          },
+          "signed_v": {
+            "vbs": -0.1929141503085926,
+            "vds": 0.6543441989038896,
+            "vgs": 0.7070858496914074
+          },
+          "terminals_v": {
+            "vb": 0.0,
+            "vd": 0.8472583492124822,
+            "vg": 0.9,
+            "vs": 0.1929141503085926
+          }
+        },
+        "diagnostics": {
+          "gm_over_abs_id": 20.675851893602868,
+          "saturation_margin_v": 0.5851475506665196,
+          "vgs_gt_vth": true,
+          "vgs_minus_vth": 0.030840370252934846
+        },
+        "model": {
+          "gds": 5.750747708824714e-07,
+          "gm": 8.910484725844509e-05,
+          "id": 4.309609476648178e-06,
+          "vds": 0.6543441989038896,
+          "vdsat": 0.06919664823737003,
+          "vgs": 0.7070858496914074,
+          "vth": 0.6762454794384726
+        },
+        "range": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -1.95,
+                0.3
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -0.1929141503085926,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -0.1929141503085926,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.6543441989038896,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.6543441989038896,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.7070858496914074,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.7070858496914074,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": {
+            "device_oriented_v": {
+              "vbs": -0.1929141503085926,
+              "vds": 0.6543441989038896,
+              "vgs": 0.7070858496914074
+            },
+            "signed_v": {
+              "vbs": -0.1929141503085926,
+              "vds": 0.6543441989038896,
+              "vgs": 0.7070858496914074
+            },
+            "terminals_v": {
+              "vb": 0.0,
+              "vd": 0.8472583492124822,
+              "vg": 0.9,
+              "vs": 0.1929141503085926
+            }
+          },
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "input_minus",
+          "violation_sample_count": 0
+        }
+      },
+      "input_plus": {
+        "coordinates": {
+          "device_oriented_v": {
+            "vbs": -0.1929141503085926,
+            "vds": 0.6543441989038826,
+            "vgs": 0.7070858496914074
+          },
+          "signed_v": {
+            "vbs": -0.1929141503085926,
+            "vds": 0.6543441989038826,
+            "vgs": 0.7070858496914074
+          },
+          "terminals_v": {
+            "vb": 0.0,
+            "vd": 0.8472583492124752,
+            "vg": 0.9,
+            "vs": 0.1929141503085926
+          }
+        },
+        "diagnostics": {
+          "gm_over_abs_id": 20.67585189360287,
+          "saturation_margin_v": 0.5851475506665126,
+          "vgs_gt_vth": true,
+          "vgs_minus_vth": 0.030840370252934846
+        },
+        "model": {
+          "gds": 5.75074770882473e-07,
+          "gm": 8.910484725844505e-05,
+          "id": 4.309609476648175e-06,
+          "vds": 0.6543441989038826,
+          "vdsat": 0.06919664823737003,
+          "vgs": 0.7070858496914074,
+          "vth": 0.6762454794384726
+        },
+        "range": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -1.95,
+                0.3
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -0.1929141503085926,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -0.1929141503085926,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.6543441989038826,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.6543441989038826,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.7070858496914074,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.7070858496914074,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": {
+            "device_oriented_v": {
+              "vbs": -0.1929141503085926,
+              "vds": 0.6543441989038826,
+              "vgs": 0.7070858496914074
+            },
+            "signed_v": {
+              "vbs": -0.1929141503085926,
+              "vds": 0.6543441989038826,
+              "vgs": 0.7070858496914074
+            },
+            "terminals_v": {
+              "vb": 0.0,
+              "vd": 0.8472583492124752,
+              "vg": 0.9,
+              "vs": 0.1929141503085926
+            }
+          },
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "input_plus",
+          "violation_sample_count": 0
+        }
+      },
+      "load_first": {
+        "coordinates": {
+          "device_oriented_v": {
+            "vbs": -0.0,
+            "vds": 1.1327416507875248,
+            "vgs": 1.1327416507875179
+          },
+          "signed_v": {
+            "vbs": 0.0,
+            "vds": -1.1327416507875248,
+            "vgs": -1.1327416507875179
+          },
+          "terminals_v": {
+            "vb": 1.98,
+            "vd": 0.8472583492124752,
+            "vg": 0.8472583492124822,
+            "vs": 1.98
+          }
+        },
+        "diagnostics": {
+          "gm_over_abs_id": 19.596668478678787,
+          "saturation_margin_v": 1.059251631205258,
+          "vgs_gt_vth": true,
+          "vgs_minus_vth": 0.023044575831094427
+        },
+        "model": {
+          "gds": 1.5014107348611784e-07,
+          "gm": 8.445398258180603e-05,
+          "id": 4.309609190648509e-06,
+          "vds": 1.1327416507875248,
+          "vdsat": 0.07349001958226681,
+          "vgs": 1.1327416507875179,
+          "vth": 1.1096970749564234
+        },
+        "range": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -0.1,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -1.1327416507875248,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.1327416507875248,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -1.1327416507875179,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.1327416507875179,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": {
+            "device_oriented_v": {
+              "vbs": -0.0,
+              "vds": 1.1327416507875248,
+              "vgs": 1.1327416507875179
+            },
+            "signed_v": {
+              "vbs": 0.0,
+              "vds": -1.1327416507875248,
+              "vgs": -1.1327416507875179
+            },
+            "terminals_v": {
+              "vb": 1.98,
+              "vd": 0.8472583492124752,
+              "vg": 0.8472583492124822,
+              "vs": 1.98
+            }
+          },
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "load_first",
+          "violation_sample_count": 0
+        }
+      },
+      "load_mirror": {
+        "coordinates": {
+          "device_oriented_v": {
+            "vbs": -0.0,
+            "vds": 1.1327416507875179,
+            "vgs": 1.1327416507875179
+          },
+          "signed_v": {
+            "vbs": 0.0,
+            "vds": -1.1327416507875179,
+            "vgs": -1.1327416507875179
+          },
+          "terminals_v": {
+            "vb": 1.98,
+            "vd": 0.8472583492124822,
+            "vg": 0.8472583492124822,
+            "vs": 1.98
+          }
+        },
+        "diagnostics": {
+          "gm_over_abs_id": 19.596668478678787,
+          "saturation_margin_v": 1.0592516312052511,
+          "vgs_gt_vth": true,
+          "vgs_minus_vth": 0.023044575831094427
+        },
+        "model": {
+          "gds": 1.5014107348611832e-07,
+          "gm": 8.445398258180601e-05,
+          "id": 4.309609190648508e-06,
+          "vds": 1.1327416507875179,
+          "vdsat": 0.07349001958226681,
+          "vgs": 1.1327416507875179,
+          "vth": 1.1096970749564234
+        },
+        "range": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -0.1,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -1.1327416507875179,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.1327416507875179,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -1.1327416507875179,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.1327416507875179,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": {
+            "device_oriented_v": {
+              "vbs": -0.0,
+              "vds": 1.1327416507875179,
+              "vgs": 1.1327416507875179
+            },
+            "signed_v": {
+              "vbs": 0.0,
+              "vds": -1.1327416507875179,
+              "vgs": -1.1327416507875179
+            },
+            "terminals_v": {
+              "vb": 1.98,
+              "vd": 0.8472583492124822,
+              "vg": 0.8472583492124822,
+              "vs": 1.98
+            }
+          },
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "load_mirror",
+          "violation_sample_count": 0
+        }
+      },
+      "second_load": {
+        "coordinates": {
+          "device_oriented_v": {
+            "vbs": -0.0,
+            "vds": 1.7692772118548867,
+            "vgs": 1.420460529488
+          },
+          "signed_v": {
+            "vbs": 0.0,
+            "vds": -1.7692772118548867,
+            "vgs": -1.420460529488
+          },
+          "terminals_v": {
+            "vb": 1.98,
+            "vd": 0.21072278814511325,
+            "vg": 0.559539470512,
+            "vs": 1.98
+          }
+        },
+        "diagnostics": {
+          "gm_over_abs_id": 4.780755217404268,
+          "saturation_margin_v": 1.425631903378839,
+          "vgs_gt_vth": true,
+          "vgs_minus_vth": 0.3714677334398824
+        },
+        "model": {
+          "gds": 1.9862618150540866e-05,
+          "gm": 0.001028597179178912,
+          "id": 0.00021515370112117836,
+          "vds": 1.7692772118548867,
+          "vdsat": 0.3436453084760478,
+          "vgs": 1.420460529488,
+          "vth": 1.0489927960481176
+        },
+        "range": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -0.1,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -1.7692772118548867,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.7692772118548867,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -1.420460529488,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.420460529488,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": {
+            "device_oriented_v": {
+              "vbs": -0.0,
+              "vds": 1.7692772118548867,
+              "vgs": 1.420460529488
+            },
+            "signed_v": {
+              "vbs": 0.0,
+              "vds": -1.7692772118548867,
+              "vgs": -1.420460529488
+            },
+            "terminals_v": {
+              "vb": 1.98,
+              "vd": 0.21072278814511325,
+              "vg": 0.559539470512,
+              "vs": 1.98
+            }
+          },
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "second_load",
+          "violation_sample_count": 0
+        }
+      },
+      "second_stage": {
+        "coordinates": {
+          "device_oriented_v": {
+            "vbs": 0.0,
+            "vds": 0.21072278814511325,
+            "vgs": 0.8472583492124752
+          },
+          "signed_v": {
+            "vbs": 0.0,
+            "vds": 0.21072278814511325,
+            "vgs": 0.8472583492124752
+          },
+          "terminals_v": {
+            "vb": 0.0,
+            "vd": 0.21072278814511325,
+            "vg": 0.8472583492124752,
+            "vs": 0.0
+          }
+        },
+        "diagnostics": {
+          "gm_over_abs_id": 7.679236463682253,
+          "saturation_margin_v": 0.034645588206790146,
+          "vgs_gt_vth": true,
+          "vgs_minus_vth": 0.21413914233602083
+        },
+        "model": {
+          "gds": 0.00021252327778867376,
+          "gm": 0.00165222034115945,
+          "id": 0.00021515424729702848,
+          "vds": 0.21072278814511325,
+          "vdsat": 0.1760771999383231,
+          "vgs": 0.8472583492124752,
+          "vth": 0.6331192068764544
+        },
+        "range": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -1.95,
+                0.3
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.21072278814511325,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.21072278814511325,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.8472583492124752,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.8472583492124752,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": {
+            "device_oriented_v": {
+              "vbs": 0.0,
+              "vds": 0.21072278814511325,
+              "vgs": 0.8472583492124752
+            },
+            "signed_v": {
+              "vbs": 0.0,
+              "vds": 0.21072278814511325,
+              "vgs": 0.8472583492124752
+            },
+            "terminals_v": {
+              "vb": 0.0,
+              "vd": 0.21072278814511325,
+              "vg": 0.8472583492124752,
+              "vs": 0.0
+            }
+          },
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "second_stage",
+          "violation_sample_count": 0
+        }
+      },
+      "tail": {
+        "coordinates": {
+          "device_oriented_v": {
+            "vbs": 0.0,
+            "vds": 0.1929141503085926,
+            "vgs": 0.72
+          },
+          "signed_v": {
+            "vbs": 0.0,
+            "vds": 0.1929141503085926,
+            "vgs": 0.72
+          },
+          "terminals_v": {
+            "vb": 0.0,
+            "vd": 0.1929141503085926,
+            "vg": 0.72,
+            "vs": 0.0
+          }
+        },
+        "diagnostics": {
+          "gm_over_abs_id": 15.486127252235045,
+          "saturation_margin_v": 0.09220835385847938,
+          "vgs_gt_vth": true,
+          "vgs_minus_vth": 0.08704638513667684
+        },
+        "model": {
+          "gds": 3.6069659209532233e-06,
+          "gm": 0.000133478312098837,
+          "id": 8.619218344571763e-06,
+          "vds": 0.1929141503085926,
+          "vdsat": 0.10070579645011322,
+          "vgs": 0.72,
+          "vth": 0.6329536148633231
+        },
+        "range": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -1.95,
+                0.3
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.1929141503085926,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.1929141503085926,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.72,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.72,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": {
+            "device_oriented_v": {
+              "vbs": 0.0,
+              "vds": 0.1929141503085926,
+              "vgs": 0.72
+            },
+            "signed_v": {
+              "vbs": 0.0,
+              "vds": 0.1929141503085926,
+              "vgs": 0.72
+            },
+            "terminals_v": {
+              "vb": 0.0,
+              "vd": 0.1929141503085926,
+              "vg": 0.72,
+              "vs": 0.0
+            }
+          },
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "tail",
+          "violation_sample_count": 0
+        }
+      }
+    }
+  },
+  "errors": [],
+  "evaluation_status": "valid",
+  "evidence_issues": [],
+  "measurement_status": "valid",
+  "process_status": "success",
+  "stage": "ac"
+}

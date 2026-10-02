@@ -1,0 +1,334 @@
+{
+  "checks": {
+    "evidence_content_hashes_match": true,
+    "fresh_output_provenance": true,
+    "pdk_model_identity_valid": true,
+    "process_corner_identity_valid": true,
+    "required_evidence_hashes_present": true,
+    "required_physical_fields_present": true,
+    "simulator_process_and_entire_log": true,
+    "temperature_applied_correctly": true,
+    "transient_complete": true,
+    "transient_model_range_trace_available": true,
+    "transient_model_range_valid": true,
+    "vdd_applied_correctly": true
+  },
+  "constraints": {
+    "negative_slew_min": 0.0,
+    "positive_slew_min": 0.0
+  },
+  "diagnostics": {
+    "transient": {
+      "all_model_ranges_valid": true,
+      "devices": {
+        "input_minus": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -1.95,
+                0.3
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -0.019091130932560287,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -0.4429910546747511,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.9163508771600988,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.13373118359200054,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.8135694210684659,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.38860236642746265,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": null,
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "input_minus",
+          "violation_sample_count": 0
+        },
+        "input_plus": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -1.95,
+                0.3
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -0.019091130932560287,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -0.4429910546747511,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.5288163183018373,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.004561617196496771,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.9809088690674397,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.42221464890669635,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": null,
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "input_plus",
+          "violation_sample_count": 0
+        },
+        "load_first": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -0.1,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -1.1037546041899051,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.7763091241263262,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -0.864557991907341,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.227928103872468,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": null,
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "load_first",
+          "violation_sample_count": 0
+        },
+        "load_mirror": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -0.1,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -0.864557991907341,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.227928103872468,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -0.864557991907341,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.227928103872468,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": null,
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "load_mirror",
+          "violation_sample_count": 0
+        },
+        "second_load": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -0.1,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -0.5434442731621927,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.3377009681677,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                -1.95,
+                0.0
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": -1.0750000000000002,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": -1.0750000000000002,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": null,
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "second_load",
+          "violation_sample_count": 0
+        },
+        "second_stage": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -1.95,
+                0.3
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 1.2565557268378074,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.4622990318323002,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.6962453958100949,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.023690875873673738,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": null,
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "second_stage",
+          "violation_sample_count": 0
+        },
+        "tail": {
+          "axes": {
+            "vbs": {
+              "bound_v": [
+                -1.95,
+                0.3
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.0,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.0,
+              "violation_sample_count": 0
+            },
+            "vds": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.4429910546747511,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.019091130932560287,
+              "violation_sample_count": 0
+            },
+            "vgs": {
+              "bound_v": [
+                0.0,
+                1.95
+              ],
+              "first_observed_violation_time_s": null,
+              "max_v": 0.72,
+              "maximum_observed_excursion_v": 0.0,
+              "min_v": 0.72,
+              "violation_sample_count": 0
+            }
+          },
+          "coordinates": null,
+          "first_observed_violation_time_s": null,
+          "model_range_valid": true,
+          "role": "tail",
+          "violation_sample_count": 0
+        }
+      },
+      "grid": "saved_native_tran_plot_samples_no_linearize_no_interp",
+      "interval_s": [
+        0.0,
+        4e-06
+      ],
+      "sample_count": 2024,
+      "statement": "No violation was observed at the recorded transient samples."
+    }
+  },
+  "errors": [],
+  "evaluation_status": "valid",
+  "evidence_issues": [],
+  "measurement_status": "valid",
+  "process_status": "success",
+  "stage": "transient"
+}
