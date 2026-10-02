@@ -1,0 +1,34 @@
+{
+  "schema_version": "task9_9_formal_validation_budget_proposal_v1",
+  "authorization_status": "awaiting_separate_future_approval",
+  "requires_final_approved_benchmark_freeze": true,
+  "stages": [
+    {"name": "targeted_fixture_calibration", "candidate_evaluations": 18, "unique_cases": 18, "op_calls": 18, "ac_calls": 0, "transient_calls": 0, "processes": 18},
+    {"name": "fresh_ota_calibration", "candidate_evaluations": 8, "unique_cases": 8, "op_calls": 240, "ac_calls": 120, "transient_calls": 120, "processes": 360},
+    {"name": "sealed_ota_holdout", "candidate_evaluations": 4, "unique_cases": 4, "op_calls": 120, "ac_calls": 60, "transient_calls": 60, "processes": 180},
+    {"name": "independent_de_discovery", "candidate_evaluations": 128, "unique_cases": 128, "op_calls": 3840, "ac_calls": 1920, "transient_calls": 1920, "processes": 5760},
+    {"name": "fresh_full_witness", "candidate_evaluations": 1, "unique_cases": 0, "op_calls": 30, "ac_calls": 15, "transient_calls": 15, "processes": 45},
+    {"name": "positive_hierarchical_witness", "candidate_evaluations": 1, "unique_cases": 0, "op_calls": 30, "ac_calls": 15, "transient_calls": 15, "processes": 45},
+    {"name": "paired_neighborhood_full_hierarchical", "candidate_evaluations": 12, "unique_cases": 6, "op_calls": 360, "ac_calls": 180, "transient_calls": 180, "processes": 540},
+    {"name": "natural_near_boundary_full_hierarchical", "candidate_evaluations": 4, "unique_cases": 0, "op_calls": 120, "ac_calls": 60, "transient_calls": 60, "processes": 180}
+  ],
+  "seeds": {"calibration_sobol_scrambled": 9909001, "sealed_holdout_sobol_scrambled": 9909002, "de_restarts": [9909101, 9909102], "neighborhood": 9909201},
+  "discovery": {"method": "candidate_v3_comparator_de", "restarts": 2, "population_size": 16, "candidate_cap_per_restart": 64, "mutation": 0.8, "recombination": 0.7, "strategy": "rand1bin", "policy": "hierarchical", "corner_order": "task9_protocol.STATIC_WORST_FIRST_ORDER"},
+  "neighborhood": {"unique_candidates": 6, "paired_directions": 3, "unit_cube_linf_step": 0.02, "boundary_policy": "reflection", "duplicate_policy": "stop_no_redraw"},
+  "retry_reserves": [
+    {"stage_group": "calibration_and_holdout", "op_calls": 2, "ac_calls": 1, "transient_calls": 1, "processes": 3},
+    {"stage_group": "discovery", "op_calls": 4, "ac_calls": 2, "transient_calls": 2, "processes": 6},
+    {"stage_group": "witness_and_neighborhood", "op_calls": 2, "ac_calls": 1, "transient_calls": 1, "processes": 3}
+  ],
+  "maximum_totals": {"attempted_candidate_evaluations": 176, "unique_cases": 164, "op_calls": 4766, "ac_calls": 2374, "transient_calls": 2374, "processes": 7140},
+  "maximum_accumulated_simulator_seconds": 7200,
+  "maximum_wall_clock_seconds": 21600,
+  "per_process_timeout_seconds": 30,
+  "maximum_retries": 12,
+  "automatic_retries": 0,
+  "maximum_identical_retries_per_case": 1,
+  "reserve_transfer_allowed": false,
+  "op_count_includes_explicit_ac_bias_op": true,
+  "all_failures_charged": true,
+  "task10_authorized": false
+}

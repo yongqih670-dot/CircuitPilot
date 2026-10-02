@@ -1,0 +1,22 @@
+schema_version: task9_9_validity_v1
+checks:
+  configuration_valid: {scope: candidate, failure: measurement_invalid, requirement: configuration}
+  parameter_domain_valid: {scope: candidate, failure: measurement_invalid, requirement: configuration.search_domain_source}
+  pdk_model_identity_valid: {scope: candidate_and_stage, failure: measurement_invalid, requirement: configuration}
+  process_corner_identity_valid: {scope: stage, failure: measurement_invalid, requirement: PVT_success_conditions.corner_suite_source}
+  vdd_applied_correctly: {scope: stage_and_transient_samples, failure: measurement_invalid, requirement: evaluation_validity_conditions.vdd_tolerance_v}
+  temperature_applied_correctly: {scope: stage, failure: measurement_invalid, requirement: evaluation_validity_conditions.temperature_tolerance_c}
+  op_available: {scope: op, failure: missing_evidence, requirement: evaluation_validity_conditions.required_model_fields}
+  op_model_range_valid: {scope: op, failure: model_invalid, requirement: model_validity_conditions}
+  ac_bias_point_model_range_valid: {scope: ac, failure: model_invalid, requirement: model_validity_conditions}
+  ac_measurement_valid: {scope: ac, failure: measurement_invalid, requirement: functional_hard_constraints}
+  transient_complete: {scope: transient, failure: measurement_invalid, requirement: configuration.transient_stop_s}
+  transient_model_range_trace_available: {scope: transient, failure: missing_evidence, requirement: model_validity_conditions.checked_at}
+  transient_model_range_valid: {scope: transient, failure: model_invalid, requirement: model_validity_conditions}
+  required_physical_fields_present: {scope: stage, failure: missing_evidence, requirement: evaluation_validity_conditions}
+  model_coordinates_consistent: {scope: op_and_ac_bias, failure: measurement_invalid, requirement: evaluation_validity_conditions.coordinate_tolerance_v}
+  full_15_corner_evidence_complete: {scope: candidate, failure: missing_evidence, requirement: PVT_success_conditions, applicability: complete_positive_or_exact_only}
+  required_evidence_hashes_present: {scope: stage, failure: missing_evidence, requirement: simulation_error_conditions.output_must_belong_to_run_id}
+  simulator_process_and_entire_log: {scope: stage, failure: simulation_error, requirement: simulation_error_conditions}
+  evidence_content_hashes_match: {scope: stage, failure: measurement_invalid, requirement: simulation_error_conditions.output_must_belong_to_run_id}
+  fresh_output_provenance: {scope: stage, failure: measurement_invalid, requirement: simulation_error_conditions.output_must_belong_to_run_id}

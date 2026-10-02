@@ -1,0 +1,889 @@
+{
+  "archive_members_verified": 4018,
+  "archive_sha256": "22833157676ce72e89005220853e2e6b526362289b8c734e110532f3c60f5c6d",
+  "below_threshold_records": [
+    {
+      "corner_id": "ss__high_v_low_t",
+      "gm_s": 4.04850397e-05,
+      "id_a": 1.93665007e-06,
+      "role": "load_mirror",
+      "vgs_minus_vth_v": -0.007097200000000026
+    },
+    {
+      "corner_id": "ss__high_v_low_t",
+      "gm_s": 4.04850397e-05,
+      "id_a": 1.93665007e-06,
+      "role": "load_first",
+      "vgs_minus_vth_v": -0.007097200000000026
+    },
+    {
+      "corner_id": "fs__nominal",
+      "gm_s": 4.84485366e-05,
+      "id_a": 2.96996296e-06,
+      "role": "load_mirror",
+      "vgs_minus_vth_v": -0.010217861999999966
+    },
+    {
+      "corner_id": "fs__nominal",
+      "gm_s": 4.84485366e-05,
+      "id_a": 2.96996296e-06,
+      "role": "load_first",
+      "vgs_minus_vth_v": -0.010217861999999966
+    },
+    {
+      "corner_id": "fs__high_v_low_t",
+      "gm_s": 3.83531747e-05,
+      "id_a": 1.63674113e-06,
+      "role": "input_minus",
+      "vgs_minus_vth_v": -0.006193319000000086
+    },
+    {
+      "corner_id": "fs__high_v_low_t",
+      "gm_s": 3.83531747e-05,
+      "id_a": 1.63674113e-06,
+      "role": "input_plus",
+      "vgs_minus_vth_v": -0.006193319000000086
+    },
+    {
+      "corner_id": "fs__high_v_low_t",
+      "gm_s": 3.48740147e-05,
+      "id_a": 1.63674096e-06,
+      "role": "load_mirror",
+      "vgs_minus_vth_v": -0.02446628999999989
+    },
+    {
+      "corner_id": "fs__high_v_low_t",
+      "gm_s": 3.48740147e-05,
+      "id_a": 1.63674096e-06,
+      "role": "load_first",
+      "vgs_minus_vth_v": -0.02446628999999989
+    }
+  ],
+  "candidate_full_coverage_status": "complete",
+  "candidate_full_evaluation_status": "missing_evidence",
+  "candidate_full_feasibility_status": "undetermined",
+  "corners": [
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "tt__nominal",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.201774235,
+          "vds": 0.541376833,
+          "vgs": 0.698225765
+        },
+        "input_plus": {
+          "vbs": -0.201774235,
+          "vds": 0.541376833,
+          "vgs": 0.698225765
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.056848932,
+          "vgs": -1.056848932
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.056848932,
+          "vgs": -1.056848932
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -0.64206195,
+          "vgs": -1.240460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 1.15793805,
+          "vgs": 0.743151068
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.201774235,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "tt__low_v_high_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.222110123,
+          "vds": 0.474177545,
+          "vgs": 0.677889877
+        },
+        "input_plus": {
+          "vbs": -0.222110123,
+          "vds": 0.474177545,
+          "vgs": 0.677889877
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -0.9237123320000001,
+          "vgs": -0.9237123320000001
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -0.9237123320000001,
+          "vgs": -0.9237123320000001
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -0.9156481080000001,
+          "vgs": -1.0604605290000002
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.704351892,
+          "vgs": 0.696287668
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.222110123,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "tt__high_v_low_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.188672311,
+          "vds": 0.647934067,
+          "vgs": 0.711327689
+        },
+        "input_plus": {
+          "vbs": -0.188672311,
+          "vds": 0.647934067,
+          "vgs": 0.711327689
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.143393622,
+          "vgs": -1.143393622
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.143393622,
+          "vgs": -1.143393622
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -1.671383061,
+          "vgs": -1.420460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.308616939,
+          "vgs": 0.836606378
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.188672311,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "ss__nominal",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.197124421,
+          "vds": 0.5346156129999999,
+          "vgs": 0.7028755790000001
+        },
+        "input_plus": {
+          "vbs": -0.197124421,
+          "vds": 0.5346156129999999,
+          "vgs": 0.7028755790000001
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.068259966,
+          "vgs": -1.068259966
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.068259966,
+          "vgs": -1.068259966
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -0.26166793,
+          "vgs": -1.240460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 1.53833207,
+          "vgs": 0.731740034
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.197124421,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "ss__low_v_high_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.216528892,
+          "vds": 0.46545024,
+          "vgs": 0.683471108
+        },
+        "input_plus": {
+          "vbs": -0.216528892,
+          "vds": 0.46545024,
+          "vgs": 0.683471108
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -0.9380208680000001,
+          "vgs": -0.9380208680000001
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -0.9380208680000001,
+          "vgs": -0.9380208680000001
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -0.35978215,
+          "vgs": -1.0604605290000002
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 1.26021785,
+          "vgs": 0.681979132
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.216528892,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "ss__high_v_low_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.185045648,
+          "vds": 0.640885048,
+          "vgs": 0.714954352
+        },
+        "input_plus": {
+          "vbs": -0.185045648,
+          "vds": 0.640885048,
+          "vgs": 0.714954352
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.154069304,
+          "vgs": -1.154069304
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.154069304,
+          "vgs": -1.154069304
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -1.43799078,
+          "vgs": -1.420460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.54200922,
+          "vgs": 0.825930696
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.185045648,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": false
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "ff__nominal",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.207060979,
+          "vds": 0.547365036,
+          "vgs": 0.692939021
+        },
+        "input_plus": {
+          "vbs": -0.207060979,
+          "vds": 0.547365036,
+          "vgs": 0.692939021
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.045573985,
+          "vgs": -1.045573985
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.045573985,
+          "vgs": -1.045573985
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -1.20852878,
+          "vgs": -1.240460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.59147122,
+          "vgs": 0.754426015
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.207060979,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "ff__low_v_high_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.228375307,
+          "vds": 0.481621753,
+          "vgs": 0.671624693
+        },
+        "input_plus": {
+          "vbs": -0.228375307,
+          "vds": 0.481621753,
+          "vgs": 0.671624693
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -0.9100029400000001,
+          "vgs": -0.9100029400000001
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -0.9100029400000001,
+          "vgs": -0.9100029400000001
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -1.34280686,
+          "vgs": -1.0604605290000002
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.27719314,
+          "vgs": 0.70999706
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.228375307,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "ff__high_v_low_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.19291415,
+          "vds": 0.654344199,
+          "vgs": 0.70708585
+        },
+        "input_plus": {
+          "vbs": -0.19291415,
+          "vds": 0.654344199,
+          "vgs": 0.70708585
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.132741651,
+          "vgs": -1.132741651
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.132741651,
+          "vgs": -1.132741651
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -1.769277212,
+          "vgs": -1.420460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.210722788,
+          "vgs": 0.847258349
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.19291415,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "fs__nominal",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.195611674,
+          "vds": 0.6191782459999999,
+          "vgs": 0.704388326
+        },
+        "input_plus": {
+          "vbs": -0.195611674,
+          "vds": 0.6191782459999999,
+          "vgs": 0.704388326
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -0.9852100800000001,
+          "vgs": -0.9852100800000001
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -0.9852100800000001,
+          "vgs": -0.9852100800000001
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -0.745698,
+          "vgs": -1.240460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 1.054302,
+          "vgs": 0.81478992
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.195611674,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": false
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "fs__low_v_high_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.214706091,
+          "vds": 0.560773449,
+          "vgs": 0.6852939090000001
+        },
+        "input_plus": {
+          "vbs": -0.214706091,
+          "vds": 0.560773449,
+          "vgs": 0.6852939090000001
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -0.8445204600000001,
+          "vgs": -0.8445204600000001
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -0.8445204600000001,
+          "vgs": -0.8445204600000001
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -1.034267506,
+          "vgs": -1.0604605290000002
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.585732494,
+          "vgs": 0.77547954
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.214706091,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "fs__high_v_low_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.183982248,
+          "vds": 0.7201063790000001,
+          "vgs": 0.7160177520000001
+        },
+        "input_plus": {
+          "vbs": -0.183982248,
+          "vds": 0.7201063790000001,
+          "vgs": 0.7160177520000001
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.0759113729999998,
+          "vgs": -1.0759113729999998
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.0759113729999998,
+          "vgs": -1.0759113729999998
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -1.486216265,
+          "vgs": -1.420460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.493783735,
+          "vgs": 0.904088627
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.183982248,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": false
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "sf__nominal",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.209145275,
+          "vds": 0.46272763799999994,
+          "vgs": 0.690854725
+        },
+        "input_plus": {
+          "vbs": -0.209145275,
+          "vds": 0.46272763799999994,
+          "vgs": 0.690854725
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.1281270870000002,
+          "vgs": -1.1281270870000002
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.1281270870000002,
+          "vgs": -1.1281270870000002
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -0.36512217,
+          "vgs": -1.240460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 1.43487783,
+          "vgs": 0.671872913
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.209145275,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "sf__low_v_high_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.230672286,
+          "vds": 0.38558153100000003,
+          "vgs": 0.669327714
+        },
+        "input_plus": {
+          "vbs": -0.230672286,
+          "vds": 0.38558153100000003,
+          "vgs": 0.669327714
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.003746183,
+          "vgs": -1.003746183
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.003746183,
+          "vgs": -1.003746183
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -0.4857072900000001,
+          "vgs": -1.0604605290000002
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 1.13429271,
+          "vgs": 0.616253817
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.230672286,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    },
+    {
+      "ac_bias_model_valid": null,
+      "candidate_op_device_contract_counterfactual_pass": true,
+      "corner_id": "sf__high_v_low_t",
+      "external_signed_biases_v": {
+        "input_minus": {
+          "vbs": -0.194620198,
+          "vds": 0.575779974,
+          "vgs": 0.7053798020000001
+        },
+        "input_plus": {
+          "vbs": -0.194620198,
+          "vds": 0.575779974,
+          "vgs": 0.7053798020000001
+        },
+        "load_first": {
+          "vbs": 0.0,
+          "vds": -1.209599828,
+          "vgs": -1.209599828
+        },
+        "load_mirror": {
+          "vbs": 0.0,
+          "vds": -1.209599828,
+          "vgs": -1.209599828
+        },
+        "second_load": {
+          "vbs": 0.0,
+          "vds": -1.779626625,
+          "vgs": -1.420460529
+        },
+        "second_stage": {
+          "vbs": 0.0,
+          "vds": 0.200373375,
+          "vgs": 0.770400172
+        },
+        "tail": {
+          "vbs": 0.0,
+          "vds": 0.194620198,
+          "vgs": 0.72
+        }
+      },
+      "missing_evidence": [
+        "independent_AC_DC_bias_export",
+        "all_seven_MOS_transient_terminal_trajectories"
+      ],
+      "op_model_range_pass": true,
+      "transient_model_range_valid": null,
+      "transient_saved_columns": [
+        "time",
+        "v(command)",
+        "v(vout)"
+      ],
+      "v2_op_region_pass": true
+    }
+  ],
+  "counterfactual_OP_device_contract_pass_corners": 15,
+  "data_tier": "development",
+  "development_sample": true,
+  "exact_robust_violation": null,
+  "historical_fresh_performance_pass_corners": 15,
+  "independent_v3_witness": false,
+  "known_best_parameter_hash": "e718434a0b50bd9c1a0542bf3a43b071a677d50fc9a4613682e466999005fa14",
+  "new_ngspice_processes": 0,
+  "op_model_range_pass_device_records": 105,
+  "schema_version": "task9_9_development_read_only_replay_v1",
+  "scope": "semantic_OP_counterfactual_and_missing_evidence_audit_not_new_validation",
+  "unchanged_v2_pass_corners": 12
+}

@@ -1,0 +1,132 @@
+schema_version: task9_9_requirements_v1
+benchmark_version: candidate_v3_task9_9_phase_a_v1
+status: implementation_candidate_only
+parent_v2_hash: 8f622a92370e33ea6f608d7a31077096b8188b868dc070cebbf3ce67f9059708
+research_intent: functional_PVT_robust_OTA_optimization
+configuration:
+  topology_version: sky130_two_stage_miller_ota_v1
+  pdk_hash: d88fa42b4f42f7b1f6987141aa92161865cfc9ff5fbdce9bbc9f137bde3a2f61
+  model_library_hash: 17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64
+  executable_hash: 86c9ea5f645ca919e305639fa7bdb522355364c424d14e197f1ade617feb3453
+  component_hash_source: task7_protocol.TASK7_COMPONENT_HASHES
+  search_domain_source: task7_protocol.SEARCH_DIMENSIONS
+  parameter_boundary_policy: frozen_bounds_with_four_ULP_endpoint_canonicalization
+  modes: [full, hierarchical, op_only]
+  stages: [op, ac, transient]
+  transient_stop_s: 0.000004
+  transient_max_step_s: 0.000000002
+  transient_time_tolerance_s: 1.0e-12
+  synchronized_trace_voltage_tolerance_v: 1.0e-9
+  transient_grid: saved_native_tran_plot_samples_no_linearize_no_interp
+  transient_startup_exclusions: []
+  ac_start_hz: 10.0
+  ac_stop_hz: 10000000000.0
+  ac_points_per_decade: 30
+  ac_frequency_relative_tolerance: 1.0e-8
+  data_tiers: [historical, development, synthetic, future_validation_calibration, future_validation_holdout, future_feasibility_discovery, future_witness_full, future_hierarchical_positive, future_neighborhood, future_near_boundary, future_formal_algorithm]
+  source_kinds: [synthetic, archived_replay, real_ngspice]
+  input_corner_record_order: actual_execution_order
+  output_corner_record_order: canonical_corner_order
+functional_hard_constraints:
+  gain_min: {class: H1, stage: ac, metric: dc_gain_db, operator: ge, threshold: 12.0, normalization: 12.0, unit: dB}
+  ugf_min: {class: H1, stage: ac, metric: ugf_hz, operator: ge, threshold: 500000.0, normalization: 500000.0, unit: Hz, required_status: ugf_status, accepted_status: [measured, right_censored], censored_metric: ugf_lower_bound_hz}
+  phase_margin_min: {class: H1, stage: ac, metric: phase_margin_deg, operator: ge, threshold: 35.0, normalization: 35.0, unit: degree, required_status: phase_margin_status, accepted_status: measured}
+  power_max: {class: H1, stage: op, metric: dc_power_w, operator: le, threshold: 0.0015, normalization: 0.0015, unit: W}
+  output_low: {class: H1, stage: op, metric: output_dc_voltage, operator: ge, threshold: 0.10, normalization: 0.10, unit: V}
+  output_high: {class: H1, stage: op, metric: output_dc_voltage, operator: le, threshold: 1.70, normalization: 1.70, unit: V}
+  positive_slew_min: {class: H1, stage: transient, metric: positive_slew_v_per_s, operator: ge, threshold: 500000.0, normalization: 500000.0, unit: V_per_s, required_status: positive_slew_status, accepted_status: measured}
+  negative_slew_min: {class: H1, stage: transient, metric: negative_slew_v_per_s, operator: ge, threshold: 500000.0, normalization: 500000.0, unit: V_per_s, required_status: negative_slew_status, accepted_status: measured}
+device_operating_hard_constraints:
+  stage: op
+  class: H2
+  role_rules:
+    input_minus: [positive_gm, nonnegative_gds, forward_vds, nonnegative_vdsat, model_saturation]
+    input_plus: [positive_gm, nonnegative_gds, forward_vds, nonnegative_vdsat, model_saturation]
+    load_mirror: [positive_gm, nonnegative_gds, forward_vds, nonnegative_vdsat, model_saturation]
+    load_first: [positive_gm, nonnegative_gds, forward_vds, nonnegative_vdsat, model_saturation]
+    tail: [positive_gm, nonnegative_gds, forward_vds, nonnegative_vdsat, model_saturation]
+    second_stage: [positive_gm, nonnegative_gds, forward_vds, nonnegative_vdsat, model_saturation]
+    second_load: [positive_gm, nonnegative_gds, forward_vds, nonnegative_vdsat, model_saturation]
+  rules:
+    positive_gm: {metric: gm, operator: gt, threshold: 0.0, violation: binary, unit: S}
+    nonnegative_gds: {metric: gds, operator: ge, threshold: 0.0, violation: binary, unit: S}
+    forward_vds: {metric: vds, operator: ge, threshold: 0.0, violation: binary, unit: V}
+    nonnegative_vdsat: {metric: vdsat, operator: ge, threshold: 0.0, violation: binary, unit: V}
+    model_saturation: {metric: vds_plus_tolerance_minus_vdsat, operator: ge, threshold: 0.0, violation: binary, unit: V}
+  saturation_tolerance_v: 1.0e-6
+  universal_vgs_vth_gate: false
+model_validity_conditions:
+  rule_id: model_voltage_domain
+  source: https://skywater-pdk.readthedocs.io/en/main/rules/device-details.html
+  interpretation: compact_model_voltage_support_not_damage_or_lifetime
+  coordinate_source: signed_external_terminal_differences
+  boundary_extension_v: 0.0
+  nfet: {vgs: [0.0, 1.95], vds: [0.0, 1.95], vbs: [-1.95, 0.30]}
+  pfet: {vgs: [-1.95, 0.0], vds: [-1.95, 0.0], vbs: [-0.10, 1.95]}
+  checked_at: [op, ac_dc_bias, all_recorded_transient_samples]
+  failure_evaluation_status: model_invalid
+  transient_saturation_required: false
+diagnostic_metrics:
+  class: D
+  metrics: [external_vd_v, external_vg_v, external_vs_v, external_vb_v, external_vgs_v, external_vds_v, external_vbs_v, oriented_vgs_v, oriented_vds_v, model_vgs, model_vds, model_vth, model_vdsat, model_id, gm, gds, vgs_minus_vth, saturation_margin_v, gm_over_abs_id]
+  gm_id_numerical_floor_a: 1.0e-11
+  gm_id_floor_is_physical_threshold: false
+  power_measurement: abs_VDD_times_abs_signed_supply_current_preserve_Task7
+  inversion_coefficient: undefined_without_verified_model_quantity
+evaluation_validity_conditions:
+  checklist: benchmark_v3_validity_checklist.yaml
+  fail_closed: true
+  invalid_feasibility_status: undetermined
+  coordinate_tolerance_v: 1.0e-5
+  vdd_tolerance_v: 1.0e-9
+  temperature_tolerance_c: 1.0e-9
+  required_model_fields: [vgs, vds, vth, vdsat, id, gm, gds]
+  required_node_fields: [vdd, vin_plus, vin_minus, mirror, stage1_out, tail, tail_bias, second_load_bias, vout]
+  required_artifact_roles:
+    op: [netlist, log, data, device, measurement]
+    ac: [netlist, log, data, bias_nodes, bias_device, measurement]
+    transient: [netlist, log, data, terminal_trace, measurement]
+simulation_error_conditions:
+  rule_id: simulator_process_and_entire_log
+  nonzero_exit_is_error: true
+  timeout_is_error: true
+  log_error_regex: '(?im)(PPerror|\berror\b|fatal|timestep too small|singular matrix|no such vector|no such parameter|no data saved|unknown (?:command|device|parameter)|syntax error)'
+  scan_entire_log: true
+  later_success_never_erases_error: true
+  output_must_belong_to_run_id: true
+PVT_success_conditions:
+  rule_id: full_15_corner_valid_conjunction
+  corner_suite_source: task9_protocol.PVT_CORNERS
+  corner_count: 15
+  required_analysis_count: 45
+  all_required_analyses: [op, ac, transient]
+  positive_coverage: complete
+  positive_evaluation: valid
+  positive_feasibility: feasible
+  formal_witness_mode: full
+  development_data_is_independent_witness: false
+fitness_semantics:
+  version: exact_fitness_v1
+  functional_violation: normalized_one_sided_distance
+  device_violation: per_role_per_rule_binary
+  corner_aggregation: maximum_per_constraint
+  robust_aggregation: sum_of_constraint_maxima
+  exact_infeasible_order: [exact_robust_violation, constraint_maxima_in_spec_order]
+  feasible_secondary_objective: minimize_worst_corner_dc_power_w
+  exact_requires: [valid, complete, full]
+partial_feedback_semantics:
+  version: partial_search_v1
+  lower_bound: sum_of_observed_constraint_maxima_only
+  unknown_component: null
+  ordering: [valid_feasible_first, smaller_observed_violation_lower_bound, more_passed_complete_corners, more_passed_stages, stable_parameter_hash]
+  exactness_claim: false
+  coverage_is_physical_quality: false
+  complete_infeasible_has_intrinsic_precedence: false
+retry_policy:
+  version: charged_retry_v1
+  automatic_retries: 0
+  manually_approved_identical_retry_per_case: 1
+  retriable: [transient_host_io_failure]
+  non_retriable: [model_invalid, measurement_invalid, missing_evidence, deterministic_simulator_error, timeout]
+  all_attempts_charged: true
+  process_status_separate_from_measurement_status: true

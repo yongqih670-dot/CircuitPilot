@@ -1,0 +1,17 @@
+# Task 9.9 development simulation budget — approval requested, unexecuted
+
+This budget is a new proposal. It does not reuse Task 9.7 authorization or treat Task 9.8 recommendation as approval. Current Phase A used **zero new ngspice processes**. Approval of this budget would permit only bounded candidate-v3 development/E2E testing, not fresh calibration, witness discovery or formal validation.
+
+Use exactly **two development designs**: the archived Task 9.7 best (explicit `development_sample=true`) and the deterministic physical midpoint of the frozen twelve variable bounds. Evaluate each at TT/1.80 V/27 °C and FF/1.98 V/−40 °C. This is two candidate evaluation attempts and four corner evaluations, with each corner independently running OP, AC and transient. It tests both polarities, coordinate/Id exports, the complete native trace and high-V application. It is not a 15/15 validation and cannot create an independent witness. No design tuning or redesign is allowed.
+
+| Allocation | Explicit OP calls, including AC bias OP | AC calls | Transient calls | ngspice processes |
+|---|---:|---:|---:|---:|
+| Four primary corner evaluations | 8 | 4 | 4 | 12 |
+| Reserved one OP and one AC host-I/O retry | 2 | 1 | 0 | 2 |
+| **Hard maxima** | **10** | **5** | **4** | **14** |
+
+The maximum accumulated ngspice process time is **420 seconds**, the wall-clock cap **1800 seconds from the first approved process**, and each process timeout **30 seconds**. There are at most **2 total retries**, at most one per case, **zero automatic retries**. AC performs a separately counted explicit OP before its sweep within the same process: primary required analyses=12, total explicit analysis calls=16; with reserves, total=19 calls across at most 14 processes. Internal bias solving inherent to `tran` is not a separate user-issued OP command and is not added as a call, but its time is charged.
+
+The future development executor must first implement/test a versioned append-only ledger and atomic recovery records without real simulation, then commit that implementation and authorization before launching. Debit each scheduled stage plus its supplemental OP before process start, reserve the full 30-second remaining allowance, persist failed exits/timeouts/output errors as charged attempts, and reconcile actual process time on finish. Interrupted starts retain their reservation until reconciled; never reset counters or reuse an output directory. Keep process and measurement status independent. All fields must reference this new plan/hash and candidate identity. Retry only a specifically recorded transient host-I/O fault; no retry of model-domain excursions, deterministic syntax/parser errors or timeouts. Unused reserve cannot transfer to search, a new corner or another phase.
+
+Stop on the first unexpected identity, electrical, coordinate, parsing, model-domain or trace-grid failure; archive exact raw evidence and request a versioned change if necessary. A physical performance miss in the midpoint is an expected possible measured negative, not a reason to tune it. Only completion of all required primary exports/validity checks and independently verified status/ledger accounting can be reported as development readiness. Model-domain failure is diagnostic evidence, not license to change the suite/range. Budget exhaustion ends this development test honestly. Formal validation needs a separate subsequent approval even if this test succeeds.

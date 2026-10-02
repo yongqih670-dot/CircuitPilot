@@ -1,0 +1,13 @@
+# Exact robust violation v1
+
+Exact results require evaluation `valid`, coverage `complete`, mode `full`, and all 15 corners/45 required analyses. Otherwise both `exact_robust_violation` and `exact_constraint_violation_vector` are null. Unknown components are never zero, interpolated or estimated as exact.
+
+For each of the eight H1 numeric predicates, use frozen Task 9 thresholds and its one-sided normalized distance: lower bound `max(0,threshold−measurement)/abs(threshold)`; upper bound `max(0,measurement−threshold)/abs(threshold)`. These preserve gain 12 dB, UGF 500 kHz, PM 35°, power 1.5 mW, both slew magnitudes 500 kV/s and output 0.10..1.70 V. Measured-status requirements remain. The frozen right-censored UGF lower bound can satisfy that component, but cannot supply measured PM or create an exact positive matrix by filling an unknown crossing.
+
+For H2 OP predicates use one binary component per role per rule: zero when measured and satisfied, one when measured and violated. There are 35 such components (seven roles × five retained tests), plus eight H1 components: **43 components**. This new candidate violation representation is explicitly versioned; it is not the v2 aggregate region component or a rewrite of historical fitness. It can weight multiple device-state failures more heavily than one H1 deficiency, which is a declared search bias for infeasible results, never a change to binary feasibility.
+
+For each component take its maximum across the 15 measured corners. Preserve the entire measured corner vectors in stage output; `exact_constraint_violation_vector` contains these 43 maxima and the scalar `exact_robust_violation` is their sum. Model validity and simulator/parser errors have no invented numerical violation. Their effect is loss of evaluability.
+
+`ExactFitnessComparator`: feasible beats infeasible without scalar encoding. Two feasible results minimize frozen **maximum corner DC power**; ties have equal physical ranking. Two valid complete infeasible results minimize (sum of 43 maxima, the full ordered maxima tuple), with YAML ordering as the deterministic tie-break. The exact tuple is compared directly. Metadata such as coverage, run count, parameter ID and lower-bound score does not enter exact physical ranking. Equality retains the DE parent. Wrong hashes, unknown vector elements or inconsistent aggregate/feasibility claims are rejected.
+
+This complete-result rule does not claim incomplete candidates have inferior physical quality. Comparison with a partial state belongs to the separate search policy. No production reliability or formal algorithm-performance conclusion follows from this representation.
