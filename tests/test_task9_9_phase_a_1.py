@@ -381,6 +381,7 @@ def test_concurrent_reservation_atomic_and_no_overspend(tmp_path):
 
 
 def test_confirmed_recovery_idempotent_and_charge_conservative_time(tmp_path):
+    # Phase B supersedes the old assumption that a 30 s hold proves runtime.
     ledger,_,_,_=runtime(tmp_path)
     row=ledger.reserve("frozen_bounds_midpoint","tt__nominal","op",input_hash="a"*64,output_root=tmp_path/"out")
     ledger.mark_start_intent(row["run_id"]); ledger.mark_started(row["run_id"],123)
@@ -388,11 +389,13 @@ def test_confirmed_recovery_idempotent_and_charge_conservative_time(tmp_path):
         "process_status":"interrupted","returncode":-15,"process_seconds":None}
     first=ledger.recover(row["run_id"],lambda _:proof)
     second=ledger.recover(row["run_id"],lambda _:proof)
-    assert first==second and ledger.totals()["actual_process_calls"]==1
-    assert ledger.totals()["actual_process_seconds"]==30
-    assert ledger.totals()["unresolved_reserved_seconds"]==0
+    assert first==second and ledger.totals()["actual_process_calls"]==0
+    assert first["state"]=="unresolved" and first["process_seconds"] is None
+    assert ledger.totals()["actual_process_seconds"]==0  # reconciled known subtotal only
+    assert ledger.totals()["unresolved_reserved_seconds"]==30
+    assert not ledger.totals()["budget_verified"] and ledger.totals()["has_fee_uncertainty"]
     with pytest.raises(AccountingProtocolError):
-        ledger.finish(row["run_id"],process_status="interrupted",returncode=-15,process_seconds=1,confirmed_terminated=True)
+        ledger.verify_records([],row["parameter_hash"],candidate_identity_hash())
     assert ledger.totals()["halt_reason"]
 
 
@@ -528,14 +531,16 @@ def test_planned_rand1bin_hierarchy_rejects_full_and_checkpoint_mode_change(tmp_
 
 
 def test_original_phase_a_artifacts_and_identity_preserved():
-    lock=json.loads((IDENTITY_DIRECTORY/"parent_phase_a_records_lock.json").read_text())
+    lock=json.loads((SPEC_DIRECTORY/"phase_a_1/parent_phase_a_records_lock.json").read_text())
     assert digest(lock["files"])==lock["inventory_sha256"]
     for row in lock["files"]:
         raw=(ROOT/row["path"]).read_bytes()
         assert len(raw)==row["bytes"] and sha256(raw).hexdigest()==row["sha256"],row["path"]
     old=yaml.safe_load((SPEC_DIRECTORY/"benchmark_v3_candidate.yaml").read_text(encoding="utf-8"))
     new=yaml.safe_load((IDENTITY_DIRECTORY/"benchmark_v3_candidate.yaml").read_text(encoding="utf-8"))
-    assert new["parent_candidate_benchmark_hash"]==old["candidate_benchmark_hash"]
+    parent=yaml.safe_load((SPEC_DIRECTORY/"phase_a_1/benchmark_v3_candidate.yaml").read_text(encoding="utf-8"))
+    assert parent["parent_candidate_benchmark_hash"]==old["candidate_benchmark_hash"]
+    assert new["parent_candidate_benchmark_hash"]==parent["candidate_benchmark_hash"]
     assert new["candidate_benchmark_hash"]!=old["candidate_benchmark_hash"]
     assert new["requirements_hash"]==old["requirements_hash"] and new["fitness_semantics_hash"]==old["fitness_semantics_hash"]
     assert new["development_simulation_approved"] is False and new["task10_gate"]=="BLOCKED"

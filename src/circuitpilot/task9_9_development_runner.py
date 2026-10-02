@@ -7,12 +7,15 @@ backends. The frozen budget proposal is read-only, not an approval record.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from asyncio import CancelledError
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
 import time
+import traceback
 from typing import Any, Callable, Mapping
 from uuid import uuid4
 
@@ -28,11 +31,14 @@ from circuitpilot.task9_9_spec import (
     expected_identity, load_requirements,
 )
 
-RUNNER_VERSION = "task9_9_development_runner_a1_v1"
+RUNNER_VERSION = "task9_9_development_runner_phase_b_v2"
 PLAN_SHA256 = "69e87a142e69fae28068fc36b0fbe0cda1a41d13573d43cfba94f7f030b29c1b"
 KNOWN_DEVELOPMENT_PARAMETER_SHA256 = "e718434a0b50bd9c1a0542bf3a43b071a677d50fc9a4613682e466999005fa14"
-LEDGER_SCHEMA = "task9_9_sqlite_attempt_ledger_a1_v1"
+LEDGER_SCHEMA = "task9_9_sqlite_attempt_ledger_phase_b_v2"
 ANALYSES = {"op": (1, 0, 0), "ac": (1, 1, 0), "transient": (0, 0, 1)}
+DEVELOPMENT_ORDER = tuple((design, corner, kind)
+    for design in ("task9_7_development_best", "frozen_bounds_midpoint")
+    for corner in ("tt__nominal", "ff__high_v_low_t") for kind in ANALYSES)
 
 
 class AuthorizationError(RuntimeError):
@@ -71,7 +77,8 @@ def development_designs() -> dict[str, dict[str, float]]:
 
 def check_authorization(record: Mapping[str, Any], *, backend_kind: str) -> None:
     plan = load_development_plan()
-    if (record.get("schema_version") != "task9_9_development_authorization_a1_v1"
+    schemas = ("task9_9_development_authorization_a1_v1", "task9_9_development_authorization_phase_b_v2") if backend_kind == "fake" else ("task9_9_development_authorization_phase_b_v2",)
+    if (record.get("schema_version") not in schemas
             or record.get("approved") is not True
             or record.get("scope") != "development_only"
             or record.get("backend_kind") != backend_kind
@@ -82,6 +89,15 @@ def check_authorization(record: Mapping[str, Any], *, backend_kind: str) -> None
             or record.get("candidate_benchmark_hash") != candidate_identity_hash()
             or record.get("executable_hash") != load_requirements()["configuration"]["executable_hash"]):
         raise AuthorizationError("explicit matching development authorization required; proposal is not approval")
+    if backend_kind == "real_ngspice":
+        if (record.get("runner_version") != RUNNER_VERSION
+                or record.get("b0_passed") is not True
+                or record.get("component_hashes") != expected_identity()["component_hashes"]
+                or record.get("execution_order") != [list(row) for row in DEVELOPMENT_ORDER]
+                or not record.get("ledger_path") or not record.get("output_root")
+                or record.get("primary_process_limit") != 12
+                or record.get("retry_requires_new_explicit_user_approval") is not True):
+            raise AuthorizationError("real development requires passed B0, fixed paths/order and current runner/model binding")
 
 
 def check_budget_limits(plan: Mapping[str, Any], *, process_slots: int, analysis_calls: tuple[int, int, int],
@@ -116,6 +132,8 @@ class DevelopmentLedger:
                  clock: Callable[[], float] = time.time):
         check_authorization(authorization, backend_kind=backend_kind)
         self.path, self.clock = path.resolve(), clock
+        if backend_kind == "real_ngspice" and self.path != (ROOT / authorization["ledger_path"]).resolve():
+            raise AuthorizationError("cannot create a new ledger to reset the approved development budget")
         self.plan, self.authorization = load_development_plan(), dict(authorization)
         self.binding = {"schema": LEDGER_SCHEMA, "runner": RUNNER_VERSION,
             "candidate": candidate_identity_hash(), "plan_file_sha256": PLAN_SHA256,
@@ -217,13 +235,17 @@ class DevelopmentLedger:
         return json.loads(row[0])
 
     def reserve(self, design_id: str, corner_id: str, kind: str, *, input_hash: str,
-                output_root: Path, retry_of: str | None = None, retry_reason: str | None = None) -> dict[str, Any]:
+                output_root: Path, retry_of: str | None = None, retry_reason: str | None = None,
+                retry_approval: Mapping[str, Any] | None = None) -> dict[str, Any]:
         check_authorization(self.authorization, backend_kind=self.binding["backend_kind"])
         designs = development_designs()
         if design_id not in designs or corner_id not in self.plan["corners"] or kind not in ANALYSES:
             raise AuthorizationError("case outside the two-design/four-corner development scope")
         if not isinstance(input_hash, str) or not re_full_hash(input_hash):
             raise AccountingProtocolError("input hash must be SHA256")
+        real = self.binding["backend_kind"] == "real_ngspice"
+        if real and output_root.resolve() != (ROOT / self.authorization["output_root"]).resolve():
+            raise AuthorizationError("output root differs from the single approved execution root")
         with self.transaction():
             if digest(self.plan) != self.binding["plan_hash"]:
                 raise AccountingProtocolError("in-memory plan differs from frozen proposal")
@@ -243,6 +265,11 @@ class DevelopmentLedger:
                 raise BudgetStop("wall clock limit/regression")
             if retry_of:
                 old = self.receipt(retry_of)
+                if real and (not retry_approval or retry_approval.get("approved") is not True
+                        or retry_approval.get("run_id") != retry_of
+                        or retry_approval.get("authorization_hash") != self.binding["authorization_hash"]
+                        or not retry_approval.get("user_approval_reference")):
+                    raise AuthorizationError("host-I/O reserve needs new explicit per-attempt user approval; report and wait")
                 if (retry_reason != "transient_host_io" or old.get("retryable_host_io") is not True
                         or old["retry_of"] is not None or old["process_status"] != "success"
                         or old["measurement_status"] != "host_io_error"
@@ -255,6 +282,10 @@ class DevelopmentLedger:
                     raise BudgetStop("nontransferable retry allocation exhausted")
             elif any((row["design_id"], row["corner_id"], row["kind"]) == (design_id, corner_id, kind) for row in rows):
                 raise AuthorizationError("primary already reserved; no implicit/automatic retry")
+            if real and not retry_of:
+                primary_count = sum(row["retry_of"] is None for row in rows)
+                if primary_count >= 12 or (design_id, corner_id, kind) != DEVELOPMENT_ORDER[primary_count]:
+                    raise AuthorizationError("only the next of the twelve fixed-order primary attempts is authorized")
             analysis = ANALYSES[kind]
             timeout = self.plan["per_process_timeout_seconds"]
             check_budget_limits(self.plan, process_slots=len(rows),
@@ -271,6 +302,7 @@ class DevelopmentLedger:
                 "corner_id": corner_id, "kind": kind, "input_hash": input_hash,
                 "output_directory": str(directory), "reserved_at": now, "reserved_seconds": timeout,
                 "allocated_analyses": analysis, "retry_of": retry_of, "retry_reason": retry_reason,
+                "retry_approval": dict(retry_approval) if retry_approval else None,
                 "process_status": "unconfirmed", "measurement_status": "not_measured"}
             self._save(attempt, "reserved_before_start")
             if allowed_retry:
@@ -330,7 +362,8 @@ class DevelopmentLedger:
                 raise AccountingProtocolError("no durable start intent exists")
             if row.get("pid") and process_status == "not_started":
                 raise AccountingProtocolError("started PID cannot be declared not_started")
-            row.update(terminal, state="finished", confirmed_terminated=True)
+            row.update(terminal, state="finished", confirmed_terminated=True, fee_uncertain=False,
+                time_charge_basis="observed_elapsed", cost_status="confirmed")
             self._save(row, "finished_charge_once")
             if elapsed > row["reserved_seconds"]:
                 self._set_meta("halt", "process exceeded timeout reservation")
@@ -375,17 +408,37 @@ class DevelopmentLedger:
             finished = [row for row in rows if row["state"] == "finished"]
             return {"allocated_process_slots": len(rows), "actual_process_calls": sum(row["process_calls"] for row in finished),
                 "actual_process_seconds": sum(row["process_seconds"] for row in finished),
+                "reconciled_process_calls": sum(row["process_calls"] for row in finished),
+                "observed_started_processes": sum(row.get("process_calls", 0) if row["state"] == "finished" else
+                    int(bool(row.get("pid") or row.get("lifecycle", {}).get("start_observed"))) for row in rows),
+                "budget_verified": all(row["state"] == "finished" for row in rows),
+                "has_fee_uncertainty": any(row["state"] != "finished" for row in rows),
+                "known_elapsed_seconds_is_total": all(row["state"] == "finished" for row in rows),
+                "has_start_uncertainty": any(row["state"] in ("start_intent", "unresolved") and
+                    not row.get("pid") and not row.get("lifecycle", {}).get("start_observed") for row in rows),
                 "unresolved_reserved_seconds": sum(row["reserved_seconds"] for row in rows if row["state"] != "finished"),
                 "allocated_analysis_calls": {name: sum(row["allocated_analyses"][i] for row in rows)
                     for i, name in enumerate(("op_calls", "ac_calls", "transient_calls"))},
                 "retries": sum(row["retry_of"] is not None for row in rows),
                 "halt_reason": self._meta("halt")}
 
+    def record_lifecycle(self, run_id: str, lifecycle: Mapping[str, Any]) -> None:
+        """Append facts after cleanup, independently of initial PID persistence."""
+        with self.transaction():
+            row = self.receipt(run_id)
+            if row.get("lifecycle") not in (None, dict(lifecycle)):
+                raise AccountingProtocolError("conflicting lifecycle evidence")
+            row["lifecycle"] = dict(lifecycle)
+            if row["state"] != "finished":
+                row.update(state="unresolved", fee_uncertain=True, cost_status="unresolved")
+            self._save(row, "lifecycle_evidence")
+
     def recover(self, run_id: str, observer: Callable[[Mapping[str, Any]], Mapping[str, Any] | None]) -> dict[str, Any]:
         """Trusted host observer only; never infer death from absent data files.
 
-        Unknown state/time retains the reservation. A confirmed terminal state
-        with unavailable elapsed time consumes the full timeout conservatively.
+        Unknown state/time retains the reservation AND fee uncertainty. Thirty
+        seconds is an allocation hold, not measured runtime or an upper bound
+        after a hard parent exit. Such a budget cannot be certified or resumed.
         Replaying the same observation is idempotent; a conflicting one halts.
         Recovery does not itself clear a stop or authorize subsequent processes.
         """
@@ -396,13 +449,31 @@ class DevelopmentLedger:
                 or not observed.get("evidence_reference")):
             raise RecoveryRequired("unconfirmed old process; reservation retained")
         elapsed = observed.get("process_seconds")
+        if elapsed is None:
+            with self.transaction():
+                current = self.receipt(run_id)
+                if current["state"] == "finished":
+                    raise AccountingProtocolError("unknown recovery time cannot overwrite a confirmed receipt")
+                proof = {**dict(observed), "time_charge_basis": "unknown_not_bounded_by_reservation"}
+                if current.get("recovery_proof") not in (None, proof):
+                    raise AccountingProtocolError("conflicting recovery evidence")
+                current.update(state="unresolved", recovery_proof=proof, fee_uncertain=True,
+                    termination_confirmed=True, cost_status="unresolved", process_seconds=None,
+                    time_charge_basis="unknown_not_bounded_by_reservation")
+                self._save(current, "recovery_runtime_unknown")
+                self._set_meta("halt", "recovery runtime unknown; budget not verified")
+                self._event({"type": "halt", "reason": "recovery runtime unknown; budget not verified"})
+            return self.receipt(run_id)
         receipt = self.finish(run_id, process_status=observed["process_status"], returncode=observed.get("returncode"),
-            process_seconds=row["reserved_seconds"] if elapsed is None else elapsed, confirmed_terminated=True)
+            process_seconds=elapsed, confirmed_terminated=True)
         with self.transaction():
             current = self.receipt(run_id)
-            proof = {**dict(observed), "time_charge_basis": "full_timeout_conservative" if elapsed is None else "observed_elapsed"}
-            if current.get("recovery_proof") not in (None, proof):
+            proof = {**dict(observed), "time_charge_basis": "observed_elapsed"}
+            previous = current.get("recovery_proof")
+            if previous not in (None, proof) and previous.get("process_seconds") is not None:
                 raise AccountingProtocolError("conflicting recovery evidence")
+            if previous and previous.get("process_seconds") is None:
+                current["previous_unknown_recovery_proof"] = previous
             current["recovery_proof"] = proof
             self._save(current, "recovery_evidence")
         return self.receipt(receipt["run_id"])
@@ -434,6 +505,31 @@ class RealNgspiceBackend:
             stdout=log, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
+def exception_record(exc: BaseException) -> dict[str, Any]:
+    return {"type": type(exc).__name__, "message": str(exc),
+        "traceback": "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))}
+
+
+def cleanup_started_process(process: Any) -> dict[str, Any]:
+    """No ledger/filesystem dependency. Two bounded waits; preserve all errors."""
+    result: dict[str, Any] = {"confirmed_terminated": False, "returncode": None, "actions": []}
+    for action in ("terminate", "wait_after_terminate", "kill", "wait_after_kill"):
+        try:
+            if action.startswith("wait"):
+                code = process.wait(timeout=1)
+                if type(code) is not int:
+                    raise RuntimeError("wait returned no confirmed integer exit code")
+                result["actions"].append({"action": action, "status": "success", "returncode": code})
+                result.update(confirmed_terminated=True, returncode=code)
+                break
+            getattr(process, action)()
+            result["actions"].append({"action": action, "status": "success"})
+        except BaseException as exc:
+            # Even a second interrupt during cleanup must not hide the first.
+            result["actions"].append({"action": action, "status": "error", "error": exception_record(exc)})
+    return result
+
+
 class DevelopmentRunner:
     def __init__(self, ledger: DevelopmentLedger, backend: Any, *, clock: Callable[[], float] = time.monotonic):
         check_authorization(ledger.authorization, backend_kind=backend.kind)
@@ -441,9 +537,55 @@ class DevelopmentRunner:
             raise AuthorizationError("backend and ledger must bind the same independent authorization record")
         self.ledger, self.backend, self.clock = ledger, backend, clock
 
+    def _record_exception_cleanup(self, attempt: Mapping[str, Any], directory: Path,
+                                  original: BaseException, cleanup: Mapping[str, Any],
+                                  started: float, process_status: str, *, start_observed: bool = True) -> dict[str, Any]:
+        """Best-effort audit AFTER cleanup. Never mask the original exception."""
+        lifecycle = {"run_id": attempt["run_id"], "start_observed": start_observed,
+            "primary_exception": exception_record(original), "cleanup": dict(cleanup),
+            "secondary_errors": [], "process_seconds": None, "ledger_cost_reconciled": False}
+        try:
+            lifecycle["observed_host_elapsed_seconds"] = seconds(self.clock() - started)
+            if process_status == "not_started":
+                lifecycle["process_seconds"] = 0.
+            elif cleanup["confirmed_terminated"] and start_observed:
+                lifecycle["process_seconds"] = lifecycle["observed_host_elapsed_seconds"]
+        except BaseException as exc:
+            lifecycle["secondary_errors"].append({"operation": "elapsed_time", "error": exception_record(exc)})
+        if cleanup["confirmed_terminated"] and lifecycle["process_seconds"] is not None:
+            try:
+                self.ledger.finish(attempt["run_id"], process_status=process_status,
+                    returncode=cleanup["returncode"], process_seconds=lifecycle["process_seconds"],
+                    confirmed_terminated=True)
+                lifecycle["ledger_cost_reconciled"] = True
+            except BaseException as exc:
+                lifecycle["secondary_errors"].append({"operation": "finish_ledger", "error": exception_record(exc)})
+        try:
+            self.ledger.halt("execution exception; cleanup confirmed" if cleanup["confirmed_terminated"]
+                else "termination unconfirmed; reservation and fee uncertainty retained")
+        except BaseException as exc:
+            lifecycle["secondary_errors"].append({"operation": "halt_ledger", "error": exception_record(exc)})
+        try:
+            self.ledger.record_lifecycle(attempt["run_id"], lifecycle)
+        except BaseException as exc:
+            lifecycle["secondary_errors"].append({"operation": "lifecycle_ledger", "error": exception_record(exc)})
+        try:
+            with (directory / "lifecycle_exception.json").open("x", encoding="utf-8") as stream:
+                stream.write(json.dumps(lifecycle, sort_keys=True, indent=2, allow_nan=False) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+        except BaseException as exc:
+            lifecycle["secondary_errors"].append({"operation": "lifecycle_file", "error": exception_record(exc)})
+        original.task9_9_lifecycle = lifecycle
+        if hasattr(original, "add_note"):
+            original.add_note(f"Task 9.9 run={attempt['run_id']}; cleanup confirmed={cleanup['confirmed_terminated']}; "
+                f"ledger reconciled={lifecycle['ledger_cost_reconciled']}; secondary errors={len(lifecycle['secondary_errors'])}")
+        return lifecycle
+
     def execute(self, design_id: str, corner_id: str, kind: str, *, base_config: Any,
                 include_paths: tuple[str, str, str], output_root: Path,
                 retry_of: str | None = None, retry_reason: str | None = None,
+                retry_approval: Mapping[str, Any] | None = None,
                 parser: Callable[..., dict[str, Any]] = parse_stage_directory) -> dict[str, Any]:
         check_authorization(self.ledger.authorization, backend_kind=self.backend.kind)
         self.backend.validate()
@@ -457,45 +599,55 @@ class DevelopmentRunner:
         template = generate_candidate_netlist(kind, base_config=base_config, corner_id=corner_id,
             parameters=params, include_paths=include_paths, output_directory=".")
         attempt = self.ledger.reserve(design_id, corner_id, kind, input_hash=sha256(template.encode()).hexdigest(),
-            output_root=output_root, retry_of=retry_of, retry_reason=retry_reason)
+            output_root=output_root, retry_of=retry_of, retry_reason=retry_reason, retry_approval=retry_approval)
         directory = Path(attempt["output_directory"])
         netlist = generate_candidate_netlist(kind, base_config=base_config, corner_id=corner_id,
             parameters=params, include_paths=include_paths, output_directory=".")
         (directory / "circuit.cir").write_text(netlist, encoding="utf-8")
         self.ledger.mark_start_intent(attempt["run_id"])
         started = self.clock()
+        receipt = None
         with (directory / "ngspice.log").open("wb") as log:
+            # Spawn/handle assignment, PID persistence and all waits share one
+            # guard. Cleanup never waits for a ledger write to succeed first.
+            process = None
             try:
                 process = self.backend.start(directory, log)
-            except OSError:
-                self.ledger.finish(attempt["run_id"], process_status="not_started", returncode=None,
-                    process_seconds=0, confirmed_terminated=True)
-                self.ledger.halt("spawn failed; no automatic retry")
-                raise
-            # Any crash after spawn leaves start_intent/started pending. No retry.
-            self.ledger.mark_started(attempt["run_id"], process.pid)
-            try:
+                self.ledger.mark_started(attempt["run_id"], process.pid)
                 remaining = self.ledger.plan["per_process_timeout_seconds"] - (self.clock() - started)
                 if remaining <= 0: raise subprocess.TimeoutExpired("ngspice", 0)
                 returncode = process.wait(timeout=remaining)
+                if type(returncode) is not int:
+                    raise RuntimeError("wait did not confirm an integer process exit code")
                 status = "success" if returncode == 0 else "failed"
-            except subprocess.TimeoutExpired:
-                process.terminate()
-                try:
-                    returncode = process.wait(timeout=1)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    try:
-                        returncode = process.wait(timeout=1)
-                    except subprocess.TimeoutExpired:
-                        self.ledger.halt("termination unconfirmed; reservation retained")
-                        raise RecoveryRequired("cannot confirm terminated process")
+            except subprocess.TimeoutExpired as exc:
+                if process is None:
+                    self._record_exception_cleanup(attempt, directory, exc,
+                        {"confirmed_terminated": False, "returncode": None, "actions": [], "reason": "no returned process handle"},
+                        started, "failed", start_observed=False)
+                    raise
+                cleanup = cleanup_started_process(process)
+                lifecycle = self._record_exception_cleanup(attempt, directory, exc, cleanup, started, "timeout")
+                if not cleanup["confirmed_terminated"] or not lifecycle["ledger_cost_reconciled"]:
+                    raise RecoveryRequired("cannot confirm terminated process and exact fee; no restart") from exc
+                receipt = self.ledger.receipt(attempt["run_id"])
+                returncode = cleanup["returncode"]
                 status = "timeout"
-            except BaseException:
-                self.ledger.halt("interrupted execution; reconcile old process before recovery")
+            except BaseException as exc:
+                if process is None:
+                    known_unstarted = isinstance(exc, OSError)
+                    self._record_exception_cleanup(attempt, directory, exc,
+                        {"confirmed_terminated": known_unstarted, "not_started_confirmed": known_unstarted,
+                         "returncode": None, "actions": [], "reason": "no returned process handle"},
+                        started, "not_started" if known_unstarted else "interrupted", start_observed=False)
+                    raise
+                cleanup = cleanup_started_process(process)
+                self._record_exception_cleanup(attempt, directory, exc, cleanup, started,
+                    "interrupted" if isinstance(exc, (KeyboardInterrupt, SystemExit, CancelledError)) else "failed")
                 raise
-        receipt = self.ledger.finish(attempt["run_id"], process_status=status, returncode=returncode,
-            process_seconds=self.clock() - started, confirmed_terminated=True)
+        if receipt is None:
+            receipt = self.ledger.finish(attempt["run_id"], process_status=status, returncode=returncode,
+                process_seconds=self.clock() - started, confirmed_terminated=True)
         files = {"circuit.cir", "ngspice.log", *FILE_ROLES[kind].values()}
         hashes = {name: sha256((directory / name).read_bytes()).hexdigest()
                   for name in files if (directory / name).is_file()}

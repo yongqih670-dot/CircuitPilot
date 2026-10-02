@@ -38,7 +38,7 @@ def test_numeric_budgets_reconcile():
 
 def test_candidate_identity_matches_actual_code_and_semantics():
     sys.path.insert(0, str(ROOT / "scripts"))
-    from task9_9_phase_a_1 import candidate_definition
+    from task9_9_phase_b import candidate_definition
     manifest = yaml.safe_load((IDENTITY_DIRECTORY / "benchmark_v3_candidate.yaml").read_text(encoding="utf-8"))
     assert manifest["candidate_benchmark_hash"] == digest(candidate_definition())
     for key,value in semantic_hashes().items(): assert manifest[key] == value

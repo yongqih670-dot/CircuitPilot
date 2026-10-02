@@ -17,7 +17,7 @@ from circuitpilot.task9_protocol import CANONICAL_CORNER_ORDER
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_DIRECTORY = ROOT / "research/sky130/two_stage_ota/task9_9"
-IDENTITY_DIRECTORY = SPEC_DIRECTORY / "phase_a_1"
+IDENTITY_DIRECTORY = SPEC_DIRECTORY / "phase_b"
 VERSION = "candidate_v3_task9_9_phase_a_v1"
 STAGES = ("op", "ac", "transient")
 

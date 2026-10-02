@@ -1,0 +1,80 @@
+approval_semantics: candidate does not self-authorize; separate Phase B authorization
+  record
+benchmark_version: candidate_v3_task9_9_phase_a_v1
+budget_arithmetic: pass
+candidate_benchmark_hash: f3213ecb6f923297d31c764d57748bddf1021fcb04b8fe7321e52b399e3dd8bf
+development_plan_hash: b72a36afabed25fc2c9414475f474f863ea22de3b234a4ff16249922fb938d36
+development_simulation_approved: false
+final_experimental_benchmark_hash: null
+fitness_semantics_hash: 32c6dfeabfedc014d852bf3eefe0bc3abb2b963310c38c3a5358852105d0c6c1
+formal_validation_approved: false
+formal_validation_plan_hash: 583f054fa5716247d7ce9b8b17055a99a7bf50e646afdf6efcdf47555adce57a
+implementation_files:
+- path: src/circuitpilot/task9_9_spec.py
+  sha256: cbe4c7808ab30083833a4de5653f3cbf9c8be493beaa2df981d4553d33761678
+- path: src/circuitpilot/task9_9_model_validity.py
+  sha256: 567517bd8d25dfc039e6150f68b442641dd49e0ff7d160199b8725cd811bb15f
+- path: src/circuitpilot/task9_9_evaluator.py
+  sha256: d78950f49907a4c16a4297111b9a2b4ef37894cbb378d4889675b3633a7720d5
+- path: src/circuitpilot/task9_9_evidence.py
+  sha256: e3557bfc0c19fb50869907d97065e8cf16d45f99be2c3f59ad1fb9dd14c368d6
+- path: src/circuitpilot/task9_9_fitness.py
+  sha256: 42e0598610615896bfa9350af91aafdeb47cd890b3f1ead4dba166ceec817082
+- path: src/circuitpilot/task9_9_replay.py
+  sha256: 64b5f9e6c45ffeed49a0459f95bca3513db1d746d59c2cccca32efcfcd9b0547
+- path: src/circuitpilot/experiments/optimizers/task9_9_differential_evolution.py
+  sha256: 0809e6b19bd8e48381b02263c284acf46b456a65c6b902a27a0ba99ad013d654
+- path: src/circuitpilot/task9_protocol.py
+  sha256: 1bef63bd070efa93d7e2efa6d0ba113aed64a1ab4de66c29d214c147947ee274
+- path: src/circuitpilot/task7_protocol.py
+  sha256: cbfc6ae45a3a259bdb4f29de18c245e419d94c949e6e795d318b60031ab82960
+- path: src/circuitpilot/sky130_two_stage_ota.py
+  sha256: 8d7036df107854d1cc0c33d3841f705454e4df91527695f18b9cd32730a9db7d
+- path: src/circuitpilot/sky130_pvt.py
+  sha256: 34c8381aced938734b1f71b7a1a759499fe7dee633910cf959b737cde04fda67
+- path: src/circuitpilot/parser.py
+  sha256: 106abed5d30418053f41dfb9aebb499f48de043a01f2433bb778566d4756fd25
+- path: src/circuitpilot/experiments/optimizers/base.py
+  sha256: 562ac78e2324436099939cd16a00bdedcb73797f802b7095063767d692900e01
+- path: src/circuitpilot/experiments/optimizers/differential_evolution.py
+  sha256: 3de6becfd9cee3d301decf5ecfcfc2e11dfb10c2d3b6e8a2fd941428d968f014
+- path: src/circuitpilot/task9_9_accounting.py
+  sha256: 9fa9d98120c4ad4a162e615311344330ab637819e26af2056adb257290a886ee
+- path: src/circuitpilot/task9_9_development_runner.py
+  sha256: f7f00e03202cce5abd666b606496903b1e053284e6d6938bb12c0051b85dd702
+- path: scripts/task9_9_phase_a_1.py
+  sha256: 1fd7b47b226ce666550ffe67dbd9747959bc13eb17050c07dc0db605505ae058
+- path: tests/test_task9_9_phase_a_1.py
+  sha256: d787b63bdb5c5f6edab035cedbd0433d4a014391ba3a7c94e3e453101b2e9850
+- path: scripts/task9_9_phase_a.py
+  sha256: 88d27c784d7f16f2402c4f4b28469293dd6a2633f5b75c86247bb49c7a2afd01
+- path: tests/test_task9_9_candidate.py
+  sha256: 425940d9b5aa8b062853772656aa798677c7599f04d27ad71bd1fd6140fc56b0
+- path: tests/test_task9_9_de_and_evidence.py
+  sha256: 9b0cc3245dc39fd0250346b211be904c9172cea5127fb9e515251fd2441d6507
+- path: tests/test_task9_9_identity_replay.py
+  sha256: 0e7236e28a74dedcd5ad73d8e9aaa5d936320d045bf2635a37bd2f2db8c029bb
+- path: tests/task9_9_fixtures.py
+  sha256: 491fc7b1d493ee220d18e3fa1d57fa4b6ebf71c236a3126c4547620769f538e5
+- path: research/sky130/two_stage_ota/task9_9/phase_a_1/control_semantics.json
+  sha256: 65745337168f5d2041d28061a95603b615416a0eedf74ad7ddc5daa422c8b462
+- path: scripts/task9_9_phase_b.py
+  sha256: c7f3736891d78aabe8ce230400f98fb078ee32e4346e4db0bc3d1601ebdeccb7
+- path: scripts/task9_9_phase_b_execute.py
+  sha256: fbf5efd827006962a1d60c98f94b3f6740e14c68a50e66de61c4c45a2a109031
+- path: tests/test_task9_9_phase_b.py
+  sha256: 8e1de4ed1be32e2abd85b8e34981a21ef75d1c8d162dfce2fc259d717136cb71
+- path: tests/task9_9_b0_guard.py
+  sha256: 10c499a4af39ce660d04a5a0c33fb155fe5d89739e7bf7a91d2e206a045b112f
+- path: research/sky130/two_stage_ota/task9_9/phase_b/control_semantics.json
+  sha256: 778fb2ba9a85aad270a4d7b4f2ccf5a7eb32f3e46a22a7ebe01a92e4f72ef061
+implementation_version: task9_9_phase_b_v2
+parent_candidate_benchmark_hash: 1cab0f37d40fbcdbfa4c4ccb6ce7d3ce433843afe5989378f6ceea54930dbff9
+parent_commit: 97af952a17b397982b944d7c1ccacda4ef3a9303
+partial_feedback_hash: c8444ffce9fdd217444a22646b3ccbc273d33d0a8b39515981c8de94faeac2c9
+requirements_hash: f85e6578f820f33b54fb9b15b33f32cf710bb3ad13391b85ac8ffe977f01faa6
+schema_version: task9_9_implementation_candidate_identity_phase_b_v3
+source_hash_policy: UTF8_LF_normalized_SHA256
+status: implementation_candidate_not_final_experimental_freeze
+task10_gate: BLOCKED
+validity_rules_hash: 0bcda640f3acf171c71c465a2f7c848bfa805784cc3b35297941a40eb2b2271b

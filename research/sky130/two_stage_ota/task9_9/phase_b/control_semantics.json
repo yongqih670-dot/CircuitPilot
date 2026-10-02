@@ -1,0 +1,36 @@
+{
+  "schema_version": "task9_9_nonphysical_control_semantics_phase_b_v2",
+  "failure_and_accounting": {
+    "parser_version": "task9_9_parser_a1_v2",
+    "known_process_or_entire_log_error_has_primary_precedence": true,
+    "missing_empty_corrupt_outputs_retained_as_secondary_issues": true,
+    "parser_exception": "StageAttemptError with unscored charged attempt; AccountingProtocolError is fatal",
+    "process_measurement_evidence_statuses_separate": true,
+    "calls": "explicit nonnegative built-in integer, bool forbidden, started attempt >=1",
+    "seconds": "explicit finite nonnegative int/float, bool and strings forbidden",
+    "real_authority": "SQLite ledger, complete unique attempt coverage, no arbitrary fee fields",
+    "unstarted_actual_calls_seconds": [0, 0],
+    "failure_retry_recovery_charge_once": true,
+    "unknown_process_retains_full_reservation_and_blocks_new_starts": true,
+    "runner_version": "task9_9_development_runner_phase_b_v2",
+    "guard": "PID persistence and waits after returned process handle share one lifecycle guard",
+    "cleanup": "independent bounded terminate/wait1/kill/wait1; preserve primary and secondary exceptions",
+    "unknown_runtime": "unresolved fee; 30 seconds is neither measured runtime nor proven upper bound",
+    "uncertain_fee_prevents_budget_certification_or_new_start": true,
+    "real_execution": "single bound ledger/output root and twelve fixed-order primary attempts",
+    "real_host_io_retry": "requires new explicit per-attempt user approval; no automatic retry"
+  },
+  "mode_binding": {
+    "strategy_version": "task9_9_structured_de_mode_bound_a1_v2",
+    "default_feedback_mode": "hierarchical",
+    "mixed_full_hierarchical_feedback_rejected": true,
+    "compare_for_search_is_pair_dispatch_not_mixed_total_order": true,
+    "full_partial_invalid_fallback_is_still_a_heuristic": true,
+    "old_checkpoint_compatible": false,
+    "historical_optimizers_unchanged": true
+  },
+  "physical_requirements_changed": false,
+  "budget_proposal_changed": false,
+  "formal_validation_authorized": false,
+  "task10_gate": "BLOCKED"
+}
