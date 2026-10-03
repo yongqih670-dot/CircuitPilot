@@ -1,0 +1,10 @@
+# Uncompressed generated registry copies are retained locally unchanged.
+# Lossless archives and original/decompressed hashes are committed instead.
+historical_exclusion_registry.json
+historical_registry_coverage.json
+# Keys and holdout plaintext must never be stored here; extra accidental-add guard.
+*.key
+*.agekey
+*.pem
+sealed_holdout.json
+sealed_holdout.json.*

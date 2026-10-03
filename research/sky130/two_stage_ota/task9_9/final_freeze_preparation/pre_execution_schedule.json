@@ -1,0 +1,367 @@
+{
+  "analysis_order": [
+    "op",
+    "ac",
+    "transient"
+  ],
+  "corner_order": [
+    "tt__nominal",
+    "tt__low_v_high_t",
+    "tt__high_v_low_t",
+    "ss__nominal",
+    "ss__low_v_high_t",
+    "ss__high_v_low_t",
+    "ff__nominal",
+    "ff__low_v_high_t",
+    "ff__high_v_low_t",
+    "fs__nominal",
+    "fs__low_v_high_t",
+    "fs__high_v_low_t",
+    "sf__nominal",
+    "sf__low_v_high_t",
+    "sf__high_v_low_t"
+  ],
+  "expected_main_items": {
+    "fixture_calibration": 18,
+    "ota_calibration": 360,
+    "ota_holdout": 180
+  },
+  "fixed_order": [
+    "18 fixtures in frozen fixture_cases order",
+    "8 fresh_calibration in sample_id order",
+    "4 sealed_holdout only after separate opening approval"
+  ],
+  "fixture_items": [
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_nfet_tt__nominal_normal",
+        "cohort": "fixture_calibration",
+        "corner_id": "tt__nominal",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_nfet_tt__nominal_normal:fixture",
+        "parameter_hash": "1f44eb17510c0848820d1b1ac068baaf0b1d40db75748be9b6827096d0756278",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "d3aa3293a45f5fe02a882b1d8917361ce848a519c1fa87e2660563bd29b1c2c0"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_nfet_tt__nominal_reverse",
+        "cohort": "fixture_calibration",
+        "corner_id": "tt__nominal",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_nfet_tt__nominal_reverse:fixture",
+        "parameter_hash": "818add1054682e4fbd7aa3c5abd9ea187c40aebf80ea17e15a272438d34e3c1c",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "model_invalid",
+          "purpose": "fixture_calibration",
+          "target_type": "negative_control"
+        }
+      },
+      "item_hash": "749f41519f06f7a1421c0beab4722b2d88fe46437d596d31a98326259dd10c5e"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_nfet_ss__low_v_high_t_normal",
+        "cohort": "fixture_calibration",
+        "corner_id": "ss__low_v_high_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_nfet_ss__low_v_high_t_normal:fixture",
+        "parameter_hash": "93509a0e3a4b6bed8e87528c44a282d4f03ffdda0940e1dfde25f53eb4e25b62",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "e3ab285f45fb393a1f515cdbe6d95c3e8c9155f0ed0265cfd63fe3cbf52be984"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_nfet_ss__low_v_high_t_reverse",
+        "cohort": "fixture_calibration",
+        "corner_id": "ss__low_v_high_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_nfet_ss__low_v_high_t_reverse:fixture",
+        "parameter_hash": "da57b6eb8e79cd7547a1ff0201b898c58aa0ee80b08da612db11c7d73f100d92",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "model_invalid",
+          "purpose": "fixture_calibration",
+          "target_type": "negative_control"
+        }
+      },
+      "item_hash": "eba303ffab7bfcea417354f9e035b25182b1282807830c8fd4653cddcd822672"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_nfet_ff__high_v_low_t_normal",
+        "cohort": "fixture_calibration",
+        "corner_id": "ff__high_v_low_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_nfet_ff__high_v_low_t_normal:fixture",
+        "parameter_hash": "18d657e10a0feac246ae154fd237943040a93b5b1662f9dc0aa377d668968207",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "b38c0eb767372aabd61c47a00096554e873056025392346e5fbb664f935f7835"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_nfet_ff__high_v_low_t_reverse",
+        "cohort": "fixture_calibration",
+        "corner_id": "ff__high_v_low_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_nfet_ff__high_v_low_t_reverse:fixture",
+        "parameter_hash": "3a7ee5858a1365632f957fffa86b7d2efcb1084a6ccf52fb34daa29daa6819ee",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "model_invalid",
+          "purpose": "fixture_calibration",
+          "target_type": "negative_control"
+        }
+      },
+      "item_hash": "29a3c81766265ca17c29fc8f530d37f872238fe95ba525661b225cdf487d3074"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_pfet_tt__nominal_normal",
+        "cohort": "fixture_calibration",
+        "corner_id": "tt__nominal",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_pfet_tt__nominal_normal:fixture",
+        "parameter_hash": "8dfe8b10a107f2cd5b7599938657637bc850ec1387b42131b43ec124cbd02a2a",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "3edec30143f0783873821ed2b4e2a4b7660073d46f6d392e21b9546574e8049e"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_pfet_tt__nominal_reverse",
+        "cohort": "fixture_calibration",
+        "corner_id": "tt__nominal",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_pfet_tt__nominal_reverse:fixture",
+        "parameter_hash": "e21057cf42a5b7dae3b7e69ff8cb6e4f17116cff3bae45bf351de3e4420a73ac",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "model_invalid",
+          "purpose": "fixture_calibration",
+          "target_type": "negative_control"
+        }
+      },
+      "item_hash": "c914599c92f75c55faa1e420ae53b5e7ffc073a9351b7f7eea2a1cc714954da7"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_pfet_ss__low_v_high_t_normal",
+        "cohort": "fixture_calibration",
+        "corner_id": "ss__low_v_high_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_pfet_ss__low_v_high_t_normal:fixture",
+        "parameter_hash": "d4d61ffe73d6f7228be15e366cb81ccd5a33949f1df5b1d64aa4ad87518204d3",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "494d112dd86714033615f6b09e845fe9deea6926196cecc55f18a1a884087166"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_pfet_ss__low_v_high_t_reverse",
+        "cohort": "fixture_calibration",
+        "corner_id": "ss__low_v_high_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_pfet_ss__low_v_high_t_reverse:fixture",
+        "parameter_hash": "a65e7942dfc5db116c8913f160d2adcb4da7dd4101a4b95134904229dbe47146",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "model_invalid",
+          "purpose": "fixture_calibration",
+          "target_type": "negative_control"
+        }
+      },
+      "item_hash": "88f5d599ae2ff902a01cdef55279095bc01c9face940d3e849f58019730f86c5"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_pfet_ff__high_v_low_t_normal",
+        "cohort": "fixture_calibration",
+        "corner_id": "ff__high_v_low_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_pfet_ff__high_v_low_t_normal:fixture",
+        "parameter_hash": "b2a09276e9f369a4860cc7e5abaa394d210ce5500e58b6ff2df033c00265f57a",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "18ac3e66ae477ff9b60a2273d32634a835a61e10abc7188502713f7281f2796d"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "single_pfet_ff__high_v_low_t_reverse",
+        "cohort": "fixture_calibration",
+        "corner_id": "ff__high_v_low_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:single_pfet_ff__high_v_low_t_reverse:fixture",
+        "parameter_hash": "267cdf235bf7169fe9df562bd4e028a45eaea0df250a1892f5b78199f10767f8",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "model_invalid",
+          "purpose": "fixture_calibration",
+          "target_type": "negative_control"
+        }
+      },
+      "item_hash": "469e346075b6d4c12ec714114bb80af0fef56a304ba12dc0972c8fbdbbcee095"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "splitter_tt__nominal",
+        "cohort": "fixture_calibration",
+        "corner_id": "tt__nominal",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:splitter_tt__nominal:fixture",
+        "parameter_hash": "13c237bd4dab903fea423ff2a8541d81bf830202b78629655d34eaa18da33a96",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "35b11dea1611dfb4e6478e185b58aa17836badfd27667a68cf0697256fca9e98"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "splitter_ss__low_v_high_t",
+        "cohort": "fixture_calibration",
+        "corner_id": "ss__low_v_high_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:splitter_ss__low_v_high_t:fixture",
+        "parameter_hash": "41bb93132333690ff1b3430580c50fedc88a694314852c577f7061d2071e8420",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "15895d141ddd6cadd43b7bdb03ff49b55dc6b9fa8d3fcafa8e6e030b104fafd0"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "splitter_ff__high_v_low_t",
+        "cohort": "fixture_calibration",
+        "corner_id": "ff__high_v_low_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:splitter_ff__high_v_low_t:fixture",
+        "parameter_hash": "15ee6dc71c98ccd34302608fe671735d1cadc36f7d8fc14c6ecb7a28d40e83c0",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "8050ef1b7a03cd5235e97b617dced374e86f3fe3b1194d747c88594fe03bc3c5"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "mirror_tt__nominal",
+        "cohort": "fixture_calibration",
+        "corner_id": "tt__nominal",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:mirror_tt__nominal:fixture",
+        "parameter_hash": "0a420dfef5ec99611b99dfdc28d597c6e98cd6f10ef57c1c41d5f0ebab7f2aec",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "b26c192b668ad719b2f013b0596a36e0151f0a766b9fbe07a059438c6a991b1f"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "mirror_ss__low_v_high_t",
+        "cohort": "fixture_calibration",
+        "corner_id": "ss__low_v_high_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:mirror_ss__low_v_high_t:fixture",
+        "parameter_hash": "117d6404dc075042d8ad7d0c484b4dd494bf4239f172979541d9f5d06ba22aba",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "503aca11a6315cd44a5a75845793a7d0a6f5e390115bd5579b9c54b5fd61fb7a"
+    },
+    {
+      "item": {
+        "analysis": "op",
+        "candidate_id": "mirror_ff__high_v_low_t",
+        "cohort": "fixture_calibration",
+        "corner_id": "ff__high_v_low_t",
+        "evaluation_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e:mirror_ff__high_v_low_t:fixture",
+        "parameter_hash": "4853c4f2a444745b9ef0cddda0b66b0f5ad8637a24b89c323683fa6ea2e2944f",
+        "policy": {
+          "allow_local_model_rejection": true,
+          "evaluation_mode": "full",
+          "expected_event": "valid_pass",
+          "purpose": "fixture_calibration",
+          "target_type": "measurement_control"
+        }
+      },
+      "item_hash": "8ba83d1216caecbb2d7c26857776865eba1d277d157c706dd9e033732abbafb0"
+    }
+  ],
+  "ota_item_hashes": null,
+  "ota_item_hashes_status": "pending_actual_committed_partition_identities_not_fabricated",
+  "physical_bounds_and_measurements_unchanged": true,
+  "real_ledger_initialized": false,
+  "schema_version": "task9_9_file_only_execution_preparation_v1",
+  "session_id": "task9_9_independent_64612c86a8b84e049d0719f282c2a22e",
+  "status": "preparation_only"
+}

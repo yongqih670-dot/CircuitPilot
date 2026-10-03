@@ -1,0 +1,73 @@
+{
+  "additional_historical_recipe": {
+    "data_tier": "development",
+    "formula": "(low + high) / 2 in frozen physical bounds, then canonical_parameters",
+    "function": "development_designs",
+    "historical_task": "Task 9.9 B1",
+    "independent_validation": false,
+    "parameters": {
+      "compensation_capacitance_f": 2.525e-12,
+      "first_stage_load_length_m": 6.75e-07,
+      "first_stage_load_width_m": 2.042e-05,
+      "input_pair_length_m": 5.75e-07,
+      "input_pair_width_m": 1.542e-05,
+      "second_load_bias_v": 0.725,
+      "second_load_length_m": 6.75e-07,
+      "second_load_width_m": 3.042e-05,
+      "second_stage_length_m": 6.75e-07,
+      "second_stage_width_m": 3.042e-05,
+      "tail_length_m": 6.75e-07,
+      "tail_width_m": 1.521e-05
+    },
+    "parameters_hash": "a5d0d2bb394657053af808817c46cb005d168cd4f2fbf6773bd0a3c726e30b75",
+    "sample_id": "frozen_bounds_midpoint",
+    "source": "src/circuitpilot/task9_9_development_runner.py",
+    "source_sha256_utf8_lf": "f7f00e03202cce5abd666b606496903b1e053284e6d6938bb12c0051b85dd702"
+  },
+  "canonical_parameter_contract": "unchanged circuitpilot.task9_9_spec.canonical_parameters",
+  "complete": true,
+  "completeness_basis": "initial scan has zero parse/recovery errors; its only unresolved identity equals the byte-pinned B1 development recipe; every unresolved reference resolves exactly to that recovered identity",
+  "distinct_registered_points": 19146,
+  "duplicate_source_records": 439575,
+  "final_benchmark_hash": "b7216a25eaeee3a3f9c31cc3766668889b0719b123a84dae73a1bc1e3d83b29e",
+  "forbidden_parameters_archive_sha256": "e996612342bedd26e81c96eedb82669feaea6d40e584ea533c7f08a1b8203920",
+  "forbidden_parameters_payload_sha256": "cddee40cefd0eede1a4586b154e11d3e608788d8f4c2acd481331d8b0965c384",
+  "formal_samples_generated": 0,
+  "initial_distinct_points": 19145,
+  "initial_registry_unchanged": true,
+  "initial_scan_complete": false,
+  "near_exclusion_unit_linf": 0.02,
+  "real_ledger_initialized": false,
+  "real_ngspice_starts": 0,
+  "recovered_source_records": 458721,
+  "remaining_unresolved_references": 0,
+  "rendered_only_points_in_initial_scan": 9539,
+  "resolved_historical_references": 98,
+  "sampling_allowed_by_registry": true,
+  "schema_version": "task9_9_file_only_execution_preparation_v1",
+  "source_archives": [
+    {
+      "archive_bytes": 21121022,
+      "archive_path": "historical_exclusion_registry.json.gz",
+      "archive_sha256": "d953c327fbfa6bd22d73dc7a02146f944827ab98c20c9fc0cb92091e766dc43a",
+      "decompressed_sha256": "72fbf56376ce11d6657e56cbcef180ca8a87040891f5b3e58a38d6dd83f6376c",
+      "original_bytes": 322640287,
+      "original_path": "historical_exclusion_registry.json",
+      "original_preserved_unchanged": true,
+      "original_sha256": "72fbf56376ce11d6657e56cbcef180ca8a87040891f5b3e58a38d6dd83f6376c"
+    },
+    {
+      "archive_bytes": 14304681,
+      "archive_path": "historical_registry_coverage.json.gz",
+      "archive_sha256": "9cc14bcd8d3da472e919d5d434de1620bca97715d9450ab0ab494f0303c7a042",
+      "decompressed_sha256": "35af67c826728752e8bba73f12f794a3764e634a56217e74e4f999a883434f81",
+      "original_bytes": 102202334,
+      "original_path": "historical_registry_coverage.json",
+      "original_preserved_unchanged": true,
+      "original_sha256": "35af67c826728752e8bba73f12f794a3764e634a56217e74e4f999a883434f81"
+    }
+  ],
+  "source_count": 155104,
+  "source_errors": 0,
+  "structured_points_in_initial_scan": 9606
+}
