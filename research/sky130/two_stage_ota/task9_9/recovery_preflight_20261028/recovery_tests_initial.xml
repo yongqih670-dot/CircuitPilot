@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="23" time="2.594" timestamp="2026-10-28T13:43:10.682136" hostname="DESKTOP-669560C"><testcase classname="tests.test_task9_9_recovery_preflight" name="test_default_inspection_does_not_create_cache" time="0.051" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_restore_exact_bytes_and_second_run_is_idempotent" time="0.166" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_manifest_hash_mismatch_fails_before_writes" time="0.015" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_bad_final_entry_does_not_allow_partial_restoration[source]" time="0.043" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_bad_final_entry_does_not_allow_partial_restoration[destination]" time="0.052" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_bad_final_entry_does_not_allow_partial_restoration[missing_source]" time="0.041" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_invalid_manifest_layout_is_rejected[escape]" time="0.015" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_invalid_manifest_layout_is_rejected[duplicate]" time="0.016" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_invalid_manifest_layout_is_rejected[corner]" time="0.015" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_invalid_manifest_layout_is_rejected[size]" time="0.016" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_reparse_or_symlink_ancestor_is_rejected[1024-33188]" time="0.014" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_reparse_or_symlink_ancestor_is_rejected[0-41471]" time="0.013" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_concurrent_creator_never_gets_overwritten[True]" time="0.117" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_concurrent_creator_never_gets_overwritten[False]" time="0.049" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_cli_missing_cache_is_nonzero_and_report_is_exclusive" time="0.054" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_cli_failure_preserves_error_evidence" time="0.016" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_report_cannot_escape_or_target_non_json[../escape.json]" time="0.004" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_report_cannot_escape_or_target_non_json[output.txt]" time="0.003" /><testcase classname="tests.test_task9_9_recovery_preflight" name="test_verification_guard_blocks_processes_and_sampling[process]" time="1.107"><failure message="Failed: unexpected external process in file-only recovery test">operation = 'process'
+
+    @pytest.mark.parametrize("operation", ["process", "system", "partition", "sobol"])
+    def test_verification_guard_blocks_processes_and_sampling(operation):
+&gt;       from circuitpilot import task9_9_calibration_sampling as sampling
+
+tests\test_task9_9_recovery_preflight.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\circuitpilot\__init__.py:13: in &lt;module&gt;
+    from circuitpilot.circuit_optimizer import (
+src\circuitpilot\circuit_optimizer.py:14: in &lt;module&gt;
+    from scipy.optimize import differential_evolution
+.venv\Lib\site-packages\scipy\optimize\__init__.py:422: in &lt;module&gt;
+    from ._optimize import *
+.venv\Lib\site-packages\scipy\optimize\_optimize.py:33: in &lt;module&gt;
+    from scipy.linalg import cholesky, issymmetric, LinAlgError
+.venv\Lib\site-packages\scipy\linalg\__init__.py:201: in &lt;module&gt;
+    from ._misc import *
+.venv\Lib\site-packages\scipy\linalg\_misc.py:6: in &lt;module&gt;
+    from scipy._lib._util import _deprecate_dtypes
+.venv\Lib\site-packages\scipy\_lib\_util.py:17: in &lt;module&gt;
+    from scipy._lib._array_api import (Array, array_namespace, is_lazy_array, is_numpy,
+.venv\Lib\site-packages\scipy\_lib\_array_api.py:24: in &lt;module&gt;
+    from scipy._external.array_api_compat import (
+.venv\Lib\site-packages\scipy\_external\array_api_compat\numpy\__init__.py:9: in &lt;module&gt;
+    __all__ = clone_module("numpy", globals())
+.venv\Lib\site-packages\scipy\_external\array_api_compat\_internal.py:64: in clone_module
+    exec(f"from {mod.__name__} import *", objs)
+&lt;string&gt;:1: in &lt;module&gt;
+    ???
+&lt;frozen importlib._bootstrap&gt;:1410: in _handle_fromlist
+    ???
+&lt;frozen importlib._bootstrap&gt;:1412: in _handle_fromlist
+    ???
+.venv\Lib\site-packages\numpy\__init__.py:742: in __getattr__
+    import numpy.testing as testing
+.venv\Lib\site-packages\numpy\testing\__init__.py:11: in &lt;module&gt;
+    from ._private import extbuild
+.venv\Lib\site-packages\numpy\testing\_private\extbuild.py:13: in &lt;module&gt;
+    from .utils import run_subprocess
+.venv\Lib\site-packages\numpy\testing\_private\utils.py:90: in &lt;module&gt;
+    IS_WASM = platform.machine() in ["wasm32", "wasm64"]
+C:\Anaconda\Lib\platform.py:1023: in machine
+    return uname().machine
+C:\Anaconda\Lib\platform.py:921: in uname
+    release, version, csd, ptype = win32_ver()
+C:\Anaconda\Lib\platform.py:449: in win32_ver
+    version, csd, ptype, is_client = _win32_ver(version, csd, ptype)
+C:\Anaconda\Lib\platform.py:413: in _win32_ver
+    version = _syscmd_ver()[2]
+C:\Anaconda\Lib\platform.py:283: in _syscmd_ver
+    info = subprocess.check_output(cmd,
+C:\Anaconda\Lib\subprocess.py:466: in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+C:\Anaconda\Lib\subprocess.py:548: in run
+    with Popen(*popenargs, **kwargs) as process:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('ver',)
+kwargs = {'encoding': 'locale', 'shell': True, 'stderr': -3, 'stdin': -3, ...}
+
+    def forbidden(*args, **kwargs):
+&gt;       pytest.fail("unexpected external process in file-only recovery test")
+E       Failed: unexpected external process in file-only recovery test
+
+tests\test_task9_9_recovery_preflight.py:28: Failed</failure></testcase><testcase classname="tests.test_task9_9_recovery_preflight" name="test_verification_guard_blocks_processes_and_sampling[system]" time="0.019"><failure message="Failed: unexpected external process in file-only recovery test">operation = 'system'
+
+    @pytest.mark.parametrize("operation", ["process", "system", "partition", "sobol"])
+    def test_verification_guard_blocks_processes_and_sampling(operation):
+&gt;       from circuitpilot import task9_9_calibration_sampling as sampling
+
+tests\test_task9_9_recovery_preflight.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\circuitpilot\__init__.py:13: in &lt;module&gt;
+    from circuitpilot.circuit_optimizer import (
+src\circuitpilot\circuit_optimizer.py:14: in &lt;module&gt;
+    from scipy.optimize import differential_evolution
+.venv\Lib\site-packages\scipy\optimize\__init__.py:422: in &lt;module&gt;
+    from ._optimize import *
+.venv\Lib\site-packages\scipy\optimize\_optimize.py:33: in &lt;module&gt;
+    from scipy.linalg import cholesky, issymmetric, LinAlgError
+.venv\Lib\site-packages\scipy\linalg\__init__.py:201: in &lt;module&gt;
+    from ._misc import *
+.venv\Lib\site-packages\scipy\linalg\_misc.py:6: in &lt;module&gt;
+    from scipy._lib._util import _deprecate_dtypes
+.venv\Lib\site-packages\scipy\_lib\_util.py:17: in &lt;module&gt;
+    from scipy._lib._array_api import (Array, array_namespace, is_lazy_array, is_numpy,
+.venv\Lib\site-packages\scipy\_lib\_array_api.py:24: in &lt;module&gt;
+    from scipy._external.array_api_compat import (
+.venv\Lib\site-packages\scipy\_external\array_api_compat\numpy\__init__.py:9: in &lt;module&gt;
+    __all__ = clone_module("numpy", globals())
+.venv\Lib\site-packages\scipy\_external\array_api_compat\_internal.py:64: in clone_module
+    exec(f"from {mod.__name__} import *", objs)
+&lt;string&gt;:1: in &lt;module&gt;
+    ???
+&lt;frozen importlib._bootstrap&gt;:1410: in _handle_fromlist
+    ???
+&lt;frozen importlib._bootstrap&gt;:1412: in _handle_fromlist
+    ???
+.venv\Lib\site-packages\numpy\__init__.py:742: in __getattr__
+    import numpy.testing as testing
+.venv\Lib\site-packages\numpy\testing\__init__.py:11: in &lt;module&gt;
+    from ._private import extbuild
+.venv\Lib\site-packages\numpy\testing\_private\extbuild.py:13: in &lt;module&gt;
+    from .utils import run_subprocess
+.venv\Lib\site-packages\numpy\testing\_private\utils.py:90: in &lt;module&gt;
+    IS_WASM = platform.machine() in ["wasm32", "wasm64"]
+C:\Anaconda\Lib\platform.py:1023: in machine
+    return uname().machine
+C:\Anaconda\Lib\platform.py:921: in uname
+    release, version, csd, ptype = win32_ver()
+C:\Anaconda\Lib\platform.py:449: in win32_ver
+    version, csd, ptype, is_client = _win32_ver(version, csd, ptype)
+C:\Anaconda\Lib\platform.py:413: in _win32_ver
+    version = _syscmd_ver()[2]
+C:\Anaconda\Lib\platform.py:283: in _syscmd_ver
+    info = subprocess.check_output(cmd,
+C:\Anaconda\Lib\subprocess.py:466: in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+C:\Anaconda\Lib\subprocess.py:548: in run
+    with Popen(*popenargs, **kwargs) as process:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('ver',)
+kwargs = {'encoding': 'locale', 'shell': True, 'stderr': -3, 'stdin': -3, ...}
+
+    def forbidden(*args, **kwargs):
+&gt;       pytest.fail("unexpected external process in file-only recovery test")
+E       Failed: unexpected external process in file-only recovery test
+
+tests\test_task9_9_recovery_preflight.py:28: Failed</failure></testcase><testcase classname="tests.test_task9_9_recovery_preflight" name="test_verification_guard_blocks_processes_and_sampling[partition]" time="0.022"><failure message="Failed: unexpected external process in file-only recovery test">operation = 'partition'
+
+    @pytest.mark.parametrize("operation", ["process", "system", "partition", "sobol"])
+    def test_verification_guard_blocks_processes_and_sampling(operation):
+&gt;       from circuitpilot import task9_9_calibration_sampling as sampling
+
+tests\test_task9_9_recovery_preflight.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\circuitpilot\__init__.py:13: in &lt;module&gt;
+    from circuitpilot.circuit_optimizer import (
+src\circuitpilot\circuit_optimizer.py:14: in &lt;module&gt;
+    from scipy.optimize import differential_evolution
+.venv\Lib\site-packages\scipy\optimize\__init__.py:422: in &lt;module&gt;
+    from ._optimize import *
+.venv\Lib\site-packages\scipy\optimize\_optimize.py:33: in &lt;module&gt;
+    from scipy.linalg import cholesky, issymmetric, LinAlgError
+.venv\Lib\site-packages\scipy\linalg\__init__.py:201: in &lt;module&gt;
+    from ._misc import *
+.venv\Lib\site-packages\scipy\linalg\_misc.py:6: in &lt;module&gt;
+    from scipy._lib._util import _deprecate_dtypes
+.venv\Lib\site-packages\scipy\_lib\_util.py:17: in &lt;module&gt;
+    from scipy._lib._array_api import (Array, array_namespace, is_lazy_array, is_numpy,
+.venv\Lib\site-packages\scipy\_lib\_array_api.py:24: in &lt;module&gt;
+    from scipy._external.array_api_compat import (
+.venv\Lib\site-packages\scipy\_external\array_api_compat\numpy\__init__.py:9: in &lt;module&gt;
+    __all__ = clone_module("numpy", globals())
+.venv\Lib\site-packages\scipy\_external\array_api_compat\_internal.py:64: in clone_module
+    exec(f"from {mod.__name__} import *", objs)
+&lt;string&gt;:1: in &lt;module&gt;
+    ???
+&lt;frozen importlib._bootstrap&gt;:1410: in _handle_fromlist
+    ???
+&lt;frozen importlib._bootstrap&gt;:1412: in _handle_fromlist
+    ???
+.venv\Lib\site-packages\numpy\__init__.py:742: in __getattr__
+    import numpy.testing as testing
+.venv\Lib\site-packages\numpy\testing\__init__.py:11: in &lt;module&gt;
+    from ._private import extbuild
+.venv\Lib\site-packages\numpy\testing\_private\extbuild.py:13: in &lt;module&gt;
+    from .utils import run_subprocess
+.venv\Lib\site-packages\numpy\testing\_private\utils.py:90: in &lt;module&gt;
+    IS_WASM = platform.machine() in ["wasm32", "wasm64"]
+C:\Anaconda\Lib\platform.py:1023: in machine
+    return uname().machine
+C:\Anaconda\Lib\platform.py:921: in uname
+    release, version, csd, ptype = win32_ver()
+C:\Anaconda\Lib\platform.py:449: in win32_ver
+    version, csd, ptype, is_client = _win32_ver(version, csd, ptype)
+C:\Anaconda\Lib\platform.py:413: in _win32_ver
+    version = _syscmd_ver()[2]
+C:\Anaconda\Lib\platform.py:283: in _syscmd_ver
+    info = subprocess.check_output(cmd,
+C:\Anaconda\Lib\subprocess.py:466: in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+C:\Anaconda\Lib\subprocess.py:548: in run
+    with Popen(*popenargs, **kwargs) as process:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('ver',)
+kwargs = {'encoding': 'locale', 'shell': True, 'stderr': -3, 'stdin': -3, ...}
+
+    def forbidden(*args, **kwargs):
+&gt;       pytest.fail("unexpected external process in file-only recovery test")
+E       Failed: unexpected external process in file-only recovery test
+
+tests\test_task9_9_recovery_preflight.py:28: Failed</failure></testcase><testcase classname="tests.test_task9_9_recovery_preflight" name="test_verification_guard_blocks_processes_and_sampling[sobol]" time="0.020"><failure message="Failed: unexpected external process in file-only recovery test">operation = 'sobol'
+
+    @pytest.mark.parametrize("operation", ["process", "system", "partition", "sobol"])
+    def test_verification_guard_blocks_processes_and_sampling(operation):
+&gt;       from circuitpilot import task9_9_calibration_sampling as sampling
+
+tests\test_task9_9_recovery_preflight.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\circuitpilot\__init__.py:13: in &lt;module&gt;
+    from circuitpilot.circuit_optimizer import (
+src\circuitpilot\circuit_optimizer.py:14: in &lt;module&gt;
+    from scipy.optimize import differential_evolution
+.venv\Lib\site-packages\scipy\optimize\__init__.py:422: in &lt;module&gt;
+    from ._optimize import *
+.venv\Lib\site-packages\scipy\optimize\_optimize.py:33: in &lt;module&gt;
+    from scipy.linalg import cholesky, issymmetric, LinAlgError
+.venv\Lib\site-packages\scipy\linalg\__init__.py:201: in &lt;module&gt;
+    from ._misc import *
+.venv\Lib\site-packages\scipy\linalg\_misc.py:6: in &lt;module&gt;
+    from scipy._lib._util import _deprecate_dtypes
+.venv\Lib\site-packages\scipy\_lib\_util.py:17: in &lt;module&gt;
+    from scipy._lib._array_api import (Array, array_namespace, is_lazy_array, is_numpy,
+.venv\Lib\site-packages\scipy\_lib\_array_api.py:24: in &lt;module&gt;
+    from scipy._external.array_api_compat import (
+.venv\Lib\site-packages\scipy\_external\array_api_compat\numpy\__init__.py:9: in &lt;module&gt;
+    __all__ = clone_module("numpy", globals())
+.venv\Lib\site-packages\scipy\_external\array_api_compat\_internal.py:64: in clone_module
+    exec(f"from {mod.__name__} import *", objs)
+&lt;string&gt;:1: in &lt;module&gt;
+    ???
+&lt;frozen importlib._bootstrap&gt;:1410: in _handle_fromlist
+    ???
+&lt;frozen importlib._bootstrap&gt;:1412: in _handle_fromlist
+    ???
+.venv\Lib\site-packages\numpy\__init__.py:742: in __getattr__
+    import numpy.testing as testing
+.venv\Lib\site-packages\numpy\testing\__init__.py:11: in &lt;module&gt;
+    from ._private import extbuild
+.venv\Lib\site-packages\numpy\testing\_private\extbuild.py:13: in &lt;module&gt;
+    from .utils import run_subprocess
+.venv\Lib\site-packages\numpy\testing\_private\utils.py:90: in &lt;module&gt;
+    IS_WASM = platform.machine() in ["wasm32", "wasm64"]
+C:\Anaconda\Lib\platform.py:1023: in machine
+    return uname().machine
+C:\Anaconda\Lib\platform.py:921: in uname
+    release, version, csd, ptype = win32_ver()
+C:\Anaconda\Lib\platform.py:449: in win32_ver
+    version, csd, ptype, is_client = _win32_ver(version, csd, ptype)
+C:\Anaconda\Lib\platform.py:413: in _win32_ver
+    version = _syscmd_ver()[2]
+C:\Anaconda\Lib\platform.py:283: in _syscmd_ver
+    info = subprocess.check_output(cmd,
+C:\Anaconda\Lib\subprocess.py:466: in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+C:\Anaconda\Lib\subprocess.py:548: in run
+    with Popen(*popenargs, **kwargs) as process:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('ver',)
+kwargs = {'encoding': 'locale', 'shell': True, 'stderr': -3, 'stdin': -3, ...}
+
+    def forbidden(*args, **kwargs):
+&gt;       pytest.fail("unexpected external process in file-only recovery test")
+E       Failed: unexpected external process in file-only recovery test
+
+tests\test_task9_9_recovery_preflight.py:28: Failed</failure></testcase><testcase classname="tests.test_task9_9_recovery_preflight" name="test_archived_real_model_sources_are_intact_without_touching_cache" time="0.008" /></testsuite></testsuites>

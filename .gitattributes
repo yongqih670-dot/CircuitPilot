@@ -1,0 +1,48 @@
+# Make checkout bytes independent of core.autocrlf. Historical result inventories
+# hash working files, including the original Windows line endings.
+* text=auto eol=lf
+*.zip -text
+*.gz -text
+*.sqlite3 -text
+*.png -text
+*.pdf -text
+
+/experiments/artifacts/** text=auto eol=crlf
+/research/**/*.cir text eol=crlf
+/research/**/*.csv text eol=crlf
+/research/**/*.dat text eol=crlf
+/research/**/*.log text eol=crlf
+/research/**/*.json text eol=crlf
+/research/**/*.jsonl text eol=crlf
+/research/sky130/validation/sky130_model_probe.cir text eol=lf
+/research/sky130/two_stage_ota/task7_protocol_manifest.json text eol=lf
+/research/sky130/two_stage_ota/task8/ANALYSIS_COST_PROFILE.md text eol=crlf
+/research/sky130/two_stage_ota/task8/REPLAY_EQUIVALENCE_REPORT.md text eol=crlf
+/research/sky130/two_stage_ota/task8/TASK8_*.md text eol=crlf
+/research/sky130/two_stage_ota/task9/CALIBRATION_SPECIFICATION_SELECTION.md text eol=crlf
+/research/sky130/two_stage_ota/task9/NOMINAL_TO_PVT_GAP_REPORT.md text eol=crlf
+/research/sky130/two_stage_ota/task9/REPLAY_EQUIVALENCE_REPORT.md text eol=crlf
+/research/sky130/two_stage_ota/task9/STATIC_CORNER_ORDER.md text eol=crlf
+/research/sky130/two_stage_ota/task9/TASK9_PROTOCOL_FREEZE.md text eol=crlf
+/research/sky130/two_stage_ota/task9/task9_pvt_ota_frozen.yaml text eol=crlf
+/research/sky130/two_stage_ota/task9_6/BENCHMARK_V3_PROPOSAL.md text eol=crlf
+/research/sky130/two_stage_ota/task9_6/DECISION_AFTER_TASK9_6.md text eol=crlf
+/research/sky130/two_stage_ota/task9_6/DEVICE_ON_CONDITION_AUDIT.md text eol=crlf
+/research/sky130/two_stage_ota/task9_6/EVIDENCE_ARCHIVE_MANIFEST.md text eol=crlf
+/research/sky130/two_stage_ota/task9_6/LOCAL_ROBUST_SENSITIVITY_REPORT.md text eol=crlf
+/research/sky130/two_stage_ota/task9_6/TASK9_6_FEASIBILITY_DIAGNOSIS_REPORT.md text eol=crlf
+/research/sky130/two_stage_ota/task9_6/execution_plan.json text eol=lf
+/research/sky130/two_stage_ota/task9_6/phase_b_authorization.json text eol=lf
+/research/sky130/two_stage_ota/task9_6/task10_execution_gate.json text eol=lf
+/research/sky130/two_stage_ota/task9_8/BENCHMARK_REQUIREMENTS_INVENTORY.csv text eol=lf
+/research/sky130/two_stage_ota/task9_9/**/benchmark_v3_candidate.sha256 text eol=crlf
+/research/sky130/two_stage_ota/task9_9/**/benchmark_v3_candidate.yaml text eol=crlf
+/research/sky130/two_stage_ota/task9_9/**/control_semantics.json text eol=lf
+/research/sky130/two_stage_ota/task9_9/development_simulation_budget.json text eol=lf
+/research/sky130/two_stage_ota/task9_9/phase_a_authorization.json text eol=lf
+/research/sky130/two_stage_ota/task9_9/validation_execution_plan.json text eol=lf
+/research/sky130/two_stage_ota/task9_9/phase_a_1/verification_summary.json text eol=lf
+/research/sky130/two_stage_ota/task9_9/phase_a_1/a1_regression_trial_1.xml text eol=crlf
+/research/sky130/two_stage_ota/task9_9/recovery_preflight_20261028/** -text
+/research/sky130/two_stage_ota/task9_9/recovery_preflight_20261028/recovery_tests_initial.xml whitespace=-blank-at-eol
+/docs/reproducibility/manifests/** -text whitespace=cr-at-eol

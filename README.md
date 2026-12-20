@@ -1,6 +1,26 @@
 # CircuitPilot
 
-## Current Research Status
+## 当前进度与换机复核
+
+**Task 9.9 已冻结最终定义，待独立验证。** 正式 calibration 和 holdout 均未采样，
+Benchmark v3 尚未采用，Task 10 仍受执行门禁约束。请从
+[冻结报告](research/sky130/two_stage_ota/task9_9/final_freeze_preparation/PREPARATION_REPORT.md)、
+[2026-10-28 恢复记录](research/CURRENT_STATUS.md) 和
+[2026-12-13 架构与证据复盘](docs/reviews/2026-12-13/README.md) 了解各阶段状态。
+
+其他设备请用 Git 克隆，保留历史证据所需的换行符。以下复核只需 Python 3.10+
+标准库，不启动 ngspice，不生成新样本。
+
+```console
+git clone -c core.longpaths=true https://github.com/yongqih670-dot/CircuitPilot.git
+cd CircuitPilot
+python -B docs/reviews/2026-12-13/check_results.py
+```
+
+[换机复核指南](docs/reproducibility/README.md) 说明了原始结果归档、完整性检查、环境依赖与重跑限制。
+下文的阶段记录和旧版标签供追溯历史结果使用。
+
+## Task 9.5–9.6 历史结论
 
 Task 9.5 integrity audit and approved Task 9.6 feasibility diagnosis are
 complete. Corrected operating-region semantics require
@@ -8,8 +28,7 @@ complete. Corrected operating-region semantics require
 (`8f622a92370e33ea6f608d7a31077096b8188b868dc070cebbf3ce67f9059708`);
 the old Task 9 hash must not be used for corrected work. **Task 9.6 Decision B:**
 no real 15/15-corner v2 PVT-feasible witness was found within the frozen
-budget. A physically motivated Benchmark-v3 proposal exists but is neither
-approved nor implemented. Task 10 formal Agent experiments remain blocked
+budget. This decision predates the Task 9.9 freeze. Task 10 formal Agent experiments remain blocked
 by a machine-readable guard. See the
 [final Task 9.6 report](research/sky130/two_stage_ota/task9_6/TASK9_6_FEASIBILITY_DIAGNOSIS_REPORT.md),
 [decision](research/sky130/two_stage_ota/task9_6/DECISION_AFTER_TASK9_6.md),
@@ -128,7 +147,7 @@ CircuitPilot 是一个采用 `src/` 目录结构的参数化 ngspice 电路仿�
 
 ## 环境与安装
 
-要求 Python 3.10 或更高版本。运行依赖为 PyYAML、matplotlib 和 SciPy，测试依赖为 pytest。
+要求 Python 3.10 或更高版本。运行依赖为 PyYAML、matplotlib、NumPy、Optuna 和 SciPy，测试依赖为 pytest。
 
 CircuitPilot 按以下顺序查找 ngspice：
 
@@ -136,7 +155,7 @@ CircuitPilot 按以下顺序查找 ngspice：
 2. 系统 `PATH`；
 3. 项目内的 `tools/ngspice/bin/ngspice_con.exe`。
 
-当前工作区已在第三种位置安装官方 Windows x64 便携版 ngspice 46，因此从项目根目录运行时无需修改系统 `PATH`。Windows 官方包同时含有 `ngspice.exe` 和 `ngspice_con.exe`，批处理仿真会优先使用可正常返回输出和退出码的控制台版本 `ngspice_con.exe`。
+原实验机使用第三种位置的 Windows x64 便携版 ngspice 46。新设备需要[单独安装](tools/README.md)。Windows 官方包同时含有 `ngspice.exe` 和 `ngspice_con.exe`，批处理仿真会优先使用可正常返回输出和退出码的控制台版本 `ngspice_con.exe`。
 
 先确认 ngspice 可用：
 
@@ -367,7 +386,7 @@ circuitpilot --optimize-config examples/optimize_rc_cutoff.yaml
 
 兼容的 RC 功耗使用 1 V 峰值 AC 激励，根据真实 ngspice 增益/相位推导低通串联电阻或高通输出电阻耗散。研究记录将其明确标记为 `derived_rc_power`，同时保留原 `power_w` 数值别名。它不等同于晶体管电路的电源功耗。
 
-晶体管级研究可使用独立接口 `circuitpilot.dc_supply_power(vdd_voltage_v, supply_current_a)`，定义为 `abs(VDD * I(VDD))`。当前仅建立功耗接口和真实 ngspice 工作点测试，没有增加 OTA 或新的电路模板。带宽目标的优化误差为：
+晶体管级研究可使用独立接口 `circuitpilot.dc_supply_power(vdd_voltage_v, supply_current_a)`，定义为 `abs(VDD * I(VDD))`。带宽目标的优化误差为：
 
 ```text
 objective = abs(simulated_bandwidth - target_bandwidth) / target_bandwidth
@@ -550,7 +569,7 @@ python scripts\clean_environment_test.py `
 python -m pytest
 ```
 
-仅运行不依赖本地 ngspice 的测试：
+排除标记为 integration 的测试。部分未标记的测试仍依赖仿真器或原实验机环境。仅复核现有结果时请使用页首命令。
 
 ```console
 python -m pytest -m "not integration"
