@@ -1,5 +1,7 @@
 # CircuitPilot
 
+[版本与研究索引](docs/EXPERIMENT_INDEX.md) · 选择开发基线、追溯 12 条分支与 PR、对照各阶段预算和结论。
+
 ## 当前进度与换机复核
 
 **Task 9.9 已冻结最终定义，待独立验证。** 正式 calibration 和 holdout 均未采样，
